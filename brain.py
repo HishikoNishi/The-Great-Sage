@@ -53,10 +53,13 @@ Available Intent IDs:
 - show_desktop
 - open_display_settings
 - open_sound_settings
+- grant_folder_access
+- find_file
 
 Constraints:
 - For ANY request to open, launch, start, or play an application or game — whether a specific name is given or not (e.g. just 'League of Legends' with no verb, or 'open a game') — always classify as intent_id 'open_app', never return a null/missing intent_id.
 - For 'open_app', params must be: {"app_name": "<whatever the user said referring to the app, verbatim or lightly cleaned up — do NOT try to guess/normalize it yourself, the resolver handles fuzzy matching>", "url": "<optional, only if a specific website URL was mentioned>"}.
+- For a request to search for or open a file, use find_file with its filename as query. If the user asks to grant folder access, use grant_folder_access; never claim you can access arbitrary files without the user's explicit folder selection.
 - Only use the provided intent IDs.
 - ALWAYS respond in valid JSON format.
 """

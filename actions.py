@@ -141,6 +141,14 @@ class ActionExecutor:
             logger.error("Could not open Windows Settings: %s", exc)
             return False
 
+    def _grant_folder_access(self) -> bool:
+        from file_access import choose_folder
+        return choose_folder()
+
+    def _find_file(self, query: str) -> bool:
+        from file_access import find_and_open
+        return find_and_open(query)
+
     def _system_cmd(self, cmd: str) -> bool:
         """Execute a whitelisted system shell command."""
         try:

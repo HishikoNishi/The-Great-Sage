@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import re
 import time
 from typing import List, Optional, Tuple, Union
 from rapidfuzz import process, fuzz
@@ -16,8 +17,9 @@ class AppResolver:
     Simplified App Resolution:
     Fuzzy match query against names AND categories in the app registry.
     """
-    def __init__(self, registry_path="app_registry.json"):
-        self.registry_path = registry_path
+    def __init__(self, registry_path=None):
+        from config import APP_REGISTRY_FILE
+        self.registry_path = str(registry_path or APP_REGISTRY_FILE)
         self.registry = {}
 
         # Wire in app discovery
@@ -47,13 +49,24 @@ class AppResolver:
             - None if not found
         """
         # Normalize query to lowercase for consistent matching
-        query_lower = query.lower()
+        query_lower = re.sub(r"[^\w\s]", " ", query.lower())
+        query_lower = re.sub(r"\b(open|launch|start|run|play|find|search|for|me|my|please|a|the)\b", " ", query_lower)
+        query_lower = " ".join(query_lower.split())
+
+        # Generic requests for a game/launcher should select from installed games,
+        # not fuzzy-match an unrelated app name.
+        if query_lower in {"game", "games", "game launcher", "launcher"}:
+            games = [name for name, item in self.registry.items() if item.get("category") == "game"]
+            if games:
+                return ClarificationRequired(games) if len(games) > 1 else games[0]
 
         # 1. Match against names and categories
         # We match against lowercase versions of the registry keys to ensure case-insensitivity
         all_apps_lower = {name.lower(): name for name in self.registry.keys()}
         all_apps_keys_lower = list(all_apps_lower.keys())
 
+        if not query_lower:
+            return None
         name_matches = process.extract(query_lower, all_apps_keys_lower, scorer=fuzz.WRatio, limit=5)
 
         # Convert the matched lowercase keys back to original registry keys and scores

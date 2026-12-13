@@ -6,6 +6,7 @@ import win32com.client
 import yaml
 from pathlib import Path
 from typing import Dict, Any, List
+from config import APP_REGISTRY_FILE, APP_CATEGORIES_FILE
 
 logger = logging.getLogger("great_sage.discovery")
 
@@ -14,9 +15,9 @@ class AppDiscovery:
     Discovers installed applications on Windows by scanning the Start Menu
     and the Registry.
     """
-    def __init__(self, registry_file="app_registry.json", categories_file="app_categories.yaml"):
-        self.registry_file = registry_file
-        self.categories_file = categories_file
+    def __init__(self, registry_file=APP_REGISTRY_FILE, categories_file=APP_CATEGORIES_FILE):
+        self.registry_file = str(registry_file)
+        self.categories_file = str(categories_file)
 
     def _get_category(self, app_name: str) -> str:
         """
@@ -130,8 +131,24 @@ class AppDiscovery:
             self.scan()
             return True
 
+        # Rebuild on a new Windows installation or after apps have moved.
+        try:
+            with open(self.registry_file, 'r', encoding='utf-8') as f:
+                cached_apps = json.load(f) or {}
+            if cached_apps and any(
+                data.get('path') and not os.path.exists(data['path'])
+                for data in cached_apps.values() if isinstance(data, dict)
+            ):
+                logger.info("App registry contains paths missing on this PC — rescanning.")
+                self.scan()
+                return True
+        except (OSError, ValueError, TypeError):
+            logger.info("App registry could not be read — rescanning installed apps.")
+            self.scan()
+            return True
+
         mtime = os.path.getmtime(self.registry_file)
-        if (time.time() - mtime) > (7 * 24 * 60 * 60):
+        if (time.time() - mtime) > (24 * 60 * 60):
             logger.info("App registry is stale — rescanning installed applications...")
             self.scan()
             return True

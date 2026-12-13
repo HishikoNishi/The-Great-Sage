@@ -26,6 +26,9 @@ SFX_DIR = BASE_DIR / os.getenv("SFX_DIR", "assets/sfx")
 
 # Overlay Settings
 OVERLAY_FILE = BASE_DIR / os.getenv("OVERLAY_FILE", "overlay/great-sage-core.html")
+APP_REGISTRY_FILE = BASE_DIR / "app_registry.json"
+APP_CATEGORIES_FILE = BASE_DIR / "app_categories.yaml"
+APPROVED_FOLDERS_FILE = BASE_DIR / "approved_folders.json"
 
 # Global Settings
 LOG_FILE = BASE_DIR / "great_sage.log"

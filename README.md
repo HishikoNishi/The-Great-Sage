@@ -33,6 +33,7 @@ python main.py
     - `SPEAKING`: Playing Japanese audio with synced captions.
 - **Overlay**: A futuristic visualizer that reacts to audio amplitude.
 - **Computer controls**: Voice commands can adjust volume, control media playback, capture a confirmed screenshot, show the desktop, and open display or sound settings. Shutdown, restart, sleep, and other shell commands require confirmation.
+- **Approved file search**: Say “grant folder access” to choose a folder in Windows. Great Sage can then search for and open matching files only inside approved folders, asking before opening. Folder grants are stored in `approved_folders.json`; they are local path permissions and should be reviewed/re-approved when moving to another PC or Windows install. The app does not read or upload file contents.
 
 ## Configuration
 Edit `config.py` to customize:

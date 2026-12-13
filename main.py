@@ -4,6 +4,7 @@ import logging
 import os
 import sys
 import atexit
+import copy
 from pynput import keyboard
 from config import HOTKEY, LOG_FILE
 from stt import stt
@@ -356,7 +357,7 @@ class GreatSageApp:
                 intent_cfg = registry.get_intent(intent_id)
                 if intent_cfg and intent_id != "open_app":
                     action_name = intent_cfg['action']
-                    action_params = intent_cfg.get('params', {})
+                    action_params = copy.deepcopy(intent_cfg.get('params', {}))
                     action_params.update(params)
 
                     if action_name in {"system_cmd", "screenshot"}:

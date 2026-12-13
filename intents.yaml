@@ -116,3 +116,13 @@ open_sound_settings:
   action: "open_settings"
   params: { "page": "sound" }
   caption: "Opening sound settings."
+
+grant_folder_access:
+  action: "grant_folder_access"
+  params: {}
+  caption: "Folder access updated."
+
+find_file:
+  action: "find_file"
+  params: { "query": "" }
+  caption: "Searching approved folders for your file."
