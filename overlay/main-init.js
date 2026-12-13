@@ -34,8 +34,8 @@ function initOverlayLifecycle() {
     window.setCaption("Greetings. I am the Great Sage. How may I assist you today?");
 
     // Play the specific greeting voice line
-    // Path assumes the file is in assets/voice_lines/ relative to the HTML
-    window.playVoiceLine('../assets/voice_lines/Great Sage - hello.mp3', 'greeting_hello');
+    // The voice_lines folder is a sibling of overlay/.
+    window.playVoiceLine('../voice_lines/Great Sage - hello.mp3', 'greeting_hello');
 
     // Return to standby after the greeting finishes (approx 5 seconds)
     setTimeout(() => {

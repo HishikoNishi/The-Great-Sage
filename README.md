@@ -32,6 +32,7 @@ python main.py
     - `THINKING`: Classifying request via LLM.
     - `SPEAKING`: Playing Japanese audio with synced captions.
 - **Overlay**: A futuristic visualizer that reacts to audio amplitude.
+- **Computer controls**: Voice commands can adjust volume, control media playback, capture a confirmed screenshot, show the desktop, and open display or sound settings. Shutdown, restart, sleep, and other shell commands require confirmation.
 
 ## Configuration
 Edit `config.py` to customize:

@@ -43,6 +43,16 @@ Available Intent IDs:
 - system_reset
 - close_app
 - force_close
+- volume_up
+- volume_down
+- volume_mute
+- media_play_pause
+- media_next
+- media_previous
+- take_screenshot
+- show_desktop
+- open_display_settings
+- open_sound_settings
 
 Constraints:
 - For ANY request to open, launch, start, or play an application or game — whether a specific name is given or not (e.g. just 'League of Legends' with no verb, or 'open a game') — always classify as intent_id 'open_app', never return a null/missing intent_id.

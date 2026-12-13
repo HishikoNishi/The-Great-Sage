@@ -6,10 +6,54 @@ window.setVisibility = function(visible) {
   if (!wrap) return;
   if (visible) {
     wrap.classList.add('window-visible');
+    window.overlayVisible = true;
   } else {
     wrap.classList.remove('window-visible');
+    window.overlayVisible = false;
   }
 };
+
+window.requestAssistantControl = function(command) {
+  if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage(`UI:${command}`);
+};
+
+window.recordConversation = function(role, text) {
+  const rows = JSON.parse(localStorage.getItem('sage-history') || '[]');
+  rows.push({role, text: String(text).slice(0, 500), at: Date.now()});
+  localStorage.setItem('sage-history', JSON.stringify(rows.slice(-30)));
+  renderHistory();
+};
+
+function renderHistory() {
+  const list = document.getElementById('history-list');
+  if (!list) return;
+  list.replaceChildren(...JSON.parse(localStorage.getItem('sage-history') || '[]').slice(-12).map(row => {
+    const li = document.createElement('li'); li.textContent = `${row.role}: ${row.text}`; return li;
+  }));
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  const mic = document.getElementById('micBtn');
+  mic?.addEventListener('click', () => {
+    const on = mic.getAttribute('aria-pressed') !== 'true';
+    mic.setAttribute('aria-pressed', String(on)); mic.textContent = on ? 'MIC ON' : 'MIC OFF';
+    window.requestAssistantControl(on ? 'LISTEN' : 'PAUSE');
+  });
+  document.getElementById('stopBtn')?.addEventListener('click', () => window.requestAssistantControl('STOP'));
+  document.getElementById('settingsBtn')?.addEventListener('click', () => document.getElementById('settings-panel').classList.toggle('open'));
+  document.getElementById('historyBtn')?.addEventListener('click', () => { renderHistory(); document.getElementById('history-panel').classList.toggle('open'); });
+  document.getElementById('clearHistoryBtn')?.addEventListener('click', () => { localStorage.removeItem('sage-history'); renderHistory(); });
+  document.getElementById('coreSize')?.addEventListener('input', e => { window.baseCoreScale = Number(e.target.value); localStorage.setItem('sage-core-size', e.target.value); });
+  document.getElementById('ringCount')?.addEventListener('input', e => { window.ringCount = Number(e.target.value); localStorage.setItem('sage-ring-count', e.target.value); });
+  document.getElementById('starDensity')?.addEventListener('input', e => { window.starDensity = Number(e.target.value); localStorage.setItem('sage-star-density', e.target.value); });
+  window.baseCoreScale = Number(localStorage.getItem('sage-core-size') || 180);
+  window.ringCount = Number(localStorage.getItem('sage-ring-count') || 3);
+  window.starDensity = Number(localStorage.getItem('sage-star-density') || 60);
+  document.getElementById('coreSize').value = window.baseCoreScale;
+  document.getElementById('ringCount').value = window.ringCount;
+  document.getElementById('starDensity').value = window.starDensity;
+  renderHistory();
+});
 
 window.setMode = function(mode) {
   const modeEl = document.getElementById('mode');
@@ -102,6 +146,11 @@ window.playVoiceLine = function(url, audioId) {
 
   // 3. Play
   audio.play().catch(e => console.error(`Audio playback failed for ID ${audioId}:`, e));
+};
+
+window.stopVoiceLine = function() {
+  const audio = document.getElementById('sage-audio');
+  if (audio) { audio.pause(); audio.currentTime = 0; }
 };
 
 window.playUiSfx = function(key) {

@@ -10,6 +10,7 @@ import win32process
 import win32api
 import base64
 import mimetypes
+import json
 
 logger = logging.getLogger("great_sage.wpf_adapter")
 
@@ -35,6 +36,7 @@ class WpfOverlayAdapter:
         # Mapping of audio_id -> threading.Event for synchronization
         self._audio_events = {}
         self._events_lock = threading.Lock()
+        self.ui_command_handler = None
 
         # Mock window object to satisfy existing code: overlay.window.show()/hide()
         class MockWindow:
@@ -126,7 +128,13 @@ class WpfOverlayAdapter:
                             if ":" in data:
                                 event_type, audio_id = data.split(":", 1)
                                 logger.info(f"[AUDIO_TRACE] Python parsed event_type={event_type} audio_id={audio_id}")
-                                if event_type in ("AUDIO_ENDED", "AUDIO_ERROR"):
+                                if event_type == "UI":
+                                    if self.ui_command_handler:
+                                        try:
+                                            self.ui_command_handler(audio_id)
+                                        except Exception:
+                                            logger.exception("UI command handler failed")
+                                elif event_type in ("AUDIO_ENDED", "AUDIO_ERROR"):
                                     logger.info(f"Received {event_type} for audio {audio_id}")
                                     with self._events_lock:
                                         if audio_id in self._audio_events:
@@ -255,6 +263,15 @@ class WpfOverlayAdapter:
 
     def trigger_failure(self):
         self._send_js("window.triggerFailure && window.triggerFailure()", "trigger_failure")
+
+    def stop_voice(self):
+        self._send_js("window.stopVoiceLine && window.stopVoiceLine()", "stop_voice")
+
+    def record_conversation(self, role: str, text: str):
+        self._send_js(
+            f"window.recordConversation({json.dumps(role)}, {json.dumps(text)})",
+            "record_conversation",
+        )
 
     def stop(self):
         logger.info("[SHUTDOWN_TRACE] WpfOverlayAdapter.stop() called")

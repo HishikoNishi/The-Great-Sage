@@ -3,6 +3,8 @@ import subprocess
 import pyautogui
 from typing import Any, Dict, Union
 import logging
+from datetime import datetime
+from pathlib import Path
 
 logger = logging.getLogger("great_sage.actions")
 
@@ -95,6 +97,49 @@ class ActionExecutor:
         """Scroll the mouse wheel."""
         pyautogui.scroll(amount)
         return True
+
+    def _volume(self, key: str) -> bool:
+        allowed = {"up", "down", "mute"}
+        if key not in allowed:
+            return False
+        pyautogui.press({"up": "volumeup", "down": "volumedown", "mute": "volumemute"}[key])
+        return True
+
+    def _media(self, key: str) -> bool:
+        allowed = {"playpause", "nexttrack", "prevtrack"}
+        if key not in allowed:
+            return False
+        pyautogui.press(key)
+        return True
+
+    def _screenshot(self) -> bool:
+        """Save a screenshot to the user's Pictures/Screenshots directory."""
+        try:
+            folder = Path.home() / "Pictures" / "Screenshots"
+            folder.mkdir(parents=True, exist_ok=True)
+            filename = f"GreatSage-{datetime.now():%Y%m%d-%H%M%S}.png"
+            pyautogui.screenshot().save(folder / filename)
+            logger.info("Screenshot saved to %s", folder / filename)
+            return True
+        except Exception as exc:
+            logger.error("Could not capture screenshot: %s", exc)
+            return False
+
+    def _show_desktop(self) -> bool:
+        pyautogui.hotkey("win", "d")
+        return True
+
+    def _open_settings(self, page: str = "") -> bool:
+        allowed = {"", "display", "sound", "bluetooth", "network"}
+        if page not in allowed:
+            return False
+        target = "ms-settings:" if not page else f"ms-settings:{page}"
+        try:
+            os.startfile(target)
+            return True
+        except Exception as exc:
+            logger.error("Could not open Windows Settings: %s", exc)
+            return False
 
     def _system_cmd(self, cmd: str) -> bool:
         """Execute a whitelisted system shell command."""

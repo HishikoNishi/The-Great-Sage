@@ -59,6 +59,8 @@ namespace WpfHostPOC
 
                         if (message.StartsWith("AUDIO_ENDED:") || message.StartsWith("AUDIO_ERROR:")) {
                             SendEventToPython(message);
+                        } else if (message.StartsWith("UI:")) {
+                            SendEventToPython(message);
                         }
                     };
                     Console.WriteLine("[AUDIO_TRACE] WebView2 initialized. WPF Host is ready.");

@@ -66,3 +66,53 @@ greeting:
   params: {}
   audio_file: "Great Sage - Chào buổi sáng.mp3"
   caption: "Good morning. I am the Great Sage."
+
+volume_up:
+  action: "volume"
+  params: { "key": "up" }
+  caption: "Increasing the system volume."
+
+volume_down:
+  action: "volume"
+  params: { "key": "down" }
+  caption: "Lowering the system volume."
+
+volume_mute:
+  action: "volume"
+  params: { "key": "mute" }
+  caption: "Toggling mute."
+
+media_play_pause:
+  action: "media"
+  params: { "key": "playpause" }
+  caption: "Toggling playback."
+
+media_next:
+  action: "media"
+  params: { "key": "nexttrack" }
+  caption: "Skipping to the next track."
+
+media_previous:
+  action: "media"
+  params: { "key": "prevtrack" }
+  caption: "Returning to the previous track."
+
+take_screenshot:
+  action: "screenshot"
+  params: {}
+  caption: "Screenshot saved to Pictures, Screenshots."
+
+show_desktop:
+  action: "show_desktop"
+  params: {}
+  caption: "Showing the desktop."
+
+open_display_settings:
+  action: "open_settings"
+  params: { "page": "display" }
+  caption: "Opening display settings."
+
+open_sound_settings:
+  action: "open_settings"
+  params: { "page": "sound" }
+  caption: "Opening sound settings."

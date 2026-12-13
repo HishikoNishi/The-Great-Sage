@@ -61,6 +61,7 @@ resizeCanvas();
 
 function draw(){
   requestAnimationFrame(draw);
+  if (window.overlayVisible === false || document.hidden) return;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   const now = performance.now();
 
@@ -75,7 +76,7 @@ function draw(){
   ctx.fillRect(-cx, -cy, canvas.width, canvas.height);
 
   ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
-  stars.forEach(s => {
+  stars.slice(0, Math.max(1, Math.round(window.starDensity || stars.length))).forEach(s => {
     const twinkle = 0.5 + Math.sin(now * 0.001 + s.o) * 0.5;
     const x = (s.x - 0.5) * canvas.width;
     const y = (s.y - 0.5) * canvas.height;
@@ -103,7 +104,7 @@ function draw(){
   currentRotateX += driftSpeed;
   currentRotateY += driftSpeed * 0.7;
 
-  let voiceScaleTarget = 180;
+  let voiceScaleTarget = window.baseCoreScale || 180;
   if (window.currentMode === 'speaking' || (window.currentMode !== 'standby' && window.currentMode !== 'thinking')) {
     voiceScaleTarget = 210;
   } else if (window.currentMode === 'thinking') {
@@ -206,7 +207,7 @@ function draw(){
     { radiusMul: 2.0, tilt: 0.8, speed: 0.0006, orbitR: 15, color: 'rgba(220, 240, 255, 0.08)', lineW: 1.0, glow: 10, glowC: 'rgba(220, 240, 255, 0.2)', orbitSpeedMul: 1.3 }
   ];
 
-  ringConfigs.forEach((cfg, ringIdx) => {
+  ringConfigs.slice(0, Math.max(1, Math.min(3, window.ringCount || 3))).forEach((cfg, ringIdx) => {
     const cosmicRadius = scale * cfg.radiusMul;
     const ringOffsetX = Math.cos(now * cfg.speed * cfg.orbitSpeedMul) * cfg.orbitR;
     const ringOffsetY = Math.sin(now * cfg.speed * cfg.orbitSpeedMul * 0.8) * cfg.orbitR;

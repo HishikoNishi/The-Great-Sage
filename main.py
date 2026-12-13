@@ -53,7 +53,9 @@ class GreatSageApp:
     def __init__(self):
         self.is_listening = False
         self.is_paused = False
+        self.stop_requested = threading.Event()
         self.overlay_thread = None
+        overlay.ui_command_handler = self.handle_ui_command
 
         # Pending clarification state
         self.pending_candidates = None # List[str]
@@ -130,8 +132,30 @@ class GreatSageApp:
             return
 
         if not self.is_listening:
+            self.stop_requested.clear()
             # Start listening in a separate thread to avoid blocking the trigger
             threading.Thread(target=self.listen_loop, daemon=True).start()
+
+    def handle_ui_command(self, command):
+        command = command.strip().upper()
+        if command == "LISTEN":
+            self.is_paused = False
+            self.trigger_listen()
+        elif command == "PAUSE":
+            self.toggle_pause()
+        elif command == "STOP":
+            self.stop_requested.set()
+            overlay.stop_voice()
+            overlay.set_caption("Stopped.")
+
+    def wait_for_audio(self, event, timeout=30):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if self.stop_requested.is_set():
+                return False
+            if event.wait(timeout=min(0.1, deadline - time.monotonic())):
+                return True
+        return False
 
     def toggle_pause(self):
         self.is_paused = not self.is_paused
@@ -162,6 +186,9 @@ class GreatSageApp:
                 return
 
             logger.info(f"User said: {text}")
+            overlay.record_conversation("You", text)
+            if self.stop_requested.is_set():
+                return
             logger.info(f"[TIMING] STT recording/transcription: {stt_duration:.2f}s")
 
             # --- Handle Pending Clarification ---
@@ -221,6 +248,9 @@ class GreatSageApp:
                 self.reset_to_standby()
                 return
 
+            if self.stop_requested.is_set():
+                return
+
             # Log brain duration if it was calculated
             if 'brain_duration' in locals():
                 logger.info(f"[TIMING] Brain classification: {brain_duration:.2f}s")
@@ -261,7 +291,7 @@ class GreatSageApp:
                                 else:
                                     logger.info(f"[AUDIO_TRACE] listener_alive=UNKNOWN")
                                 overlay.play_voice_line(str(audio_path), str(current_gen_id))
-                                completed = event.wait(timeout=30)
+                                completed = self.wait_for_audio(event)
                                 if not completed:
                                     logger.error("Audio event timeout for confirmation voice.")
                                     # FAILURE PATH: hide and stop
@@ -304,7 +334,7 @@ class GreatSageApp:
                             event = overlay.register_audio_event(str(current_gen_id))
                             logger.info(f"[AUDIO_TRACE] wait begin id={str(current_gen_id)}")
                             overlay.play_voice_line(str(audio_path), str(current_gen_id))
-                            completed = event.wait(timeout=30)
+                            completed = self.wait_for_audio(event)
                             if not completed:
                                 logger.error("Audio event timeout for clarification voice.")
                                 overlay.hide()
@@ -328,6 +358,25 @@ class GreatSageApp:
                     action_name = intent_cfg['action']
                     action_params = intent_cfg.get('params', {})
                     action_params.update(params)
+
+                    if action_name in {"system_cmd", "screenshot"}:
+                        import ctypes
+                        command = (
+                            f"Run system command: {action_params.get('cmd', '')}"
+                            if action_name == "system_cmd"
+                            else "Capture the current screen and save it in Pictures\\Screenshots"
+                        )
+                        answer = ctypes.windll.user32.MessageBoxW(
+                            0,
+                            f"Great Sage requests permission to:\n\n{command}\n\nContinue?",
+                            "Confirm computer action",
+                            0x24 | 0x100,
+                        )
+                        if answer != 6:
+                            overlay.set_caption("Action cancelled.")
+                            return
+                    if self.stop_requested.is_set():
+                        return
 
                     try:
                         action_ok = executor.execute(action_name, action_params)
@@ -364,7 +413,7 @@ class GreatSageApp:
                                 event = overlay.register_audio_event(str(current_gen_id))
                                 logger.info(f"[AUDIO_TRACE] wait begin id={str(current_gen_id)}")
                                 overlay.play_voice_line(audio_path, str(current_gen_id))
-                                completed = event.wait(timeout=30)
+                            completed = self.wait_for_audio(event)
                                 if not completed:
                                     logger.error("Audio event timeout for intent voice.")
                                     overlay.hide()
@@ -387,6 +436,7 @@ class GreatSageApp:
 
             elif result.get("type") == "answer":
                 answer_text = result.get("text", "")
+                overlay.record_conversation("Sage", answer_text)
                 overlay.set_mode('speaking')
                 overlay.set_caption(answer_text)
 
@@ -435,7 +485,7 @@ class GreatSageApp:
                     audio_event = overlay.register_audio_event(str(current_gen_id))
                     overlay.play_voice_line(audio_path, str(current_gen_id))
 
-                    completed = audio_event.wait(timeout=30)
+                    completed = self.wait_for_audio(audio_event)
 
                     if not completed:
                         logger.error("Audio playback timeout or error reported by overlay.")
@@ -461,7 +511,7 @@ class GreatSageApp:
             self.reset_to_standby()
 
     def reset_to_standby(self):
-        time.sleep(2)
+        time.sleep(0.2 if self.stop_requested.is_set() else 2)
         overlay.set_mode('standby')
         overlay.set_caption("")
         self.is_listening = False
