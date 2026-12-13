@@ -413,7 +413,7 @@ class GreatSageApp:
                                 event = overlay.register_audio_event(str(current_gen_id))
                                 logger.info(f"[AUDIO_TRACE] wait begin id={str(current_gen_id)}")
                                 overlay.play_voice_line(audio_path, str(current_gen_id))
-                            completed = self.wait_for_audio(event)
+                                completed = self.wait_for_audio(event)
                                 if not completed:
                                     logger.error("Audio event timeout for intent voice.")
                                     overlay.hide()

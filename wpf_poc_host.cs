@@ -48,8 +48,8 @@ namespace WpfHostPOC
                         if (message == null) return;
 
                         if (message.StartsWith("CAPTION_TRACE:")) {
-                            string traceMsg = $"[AUDIO_TRACE] {message}";
-                            try { File.AppendAllText(@"D:\Project\The-Great-Sage\wpf_audio_trace.log", traceMsg + Environment.NewLine); } catch {}
+                            string traceCaptionMsg = $"[AUDIO_TRACE] {message}";
+                            try { File.AppendAllText(@"D:\Project\The-Great-Sage\wpf_audio_trace.log", traceCaptionMsg + Environment.NewLine); } catch {}
                             return;
                         }
 
