@@ -67,14 +67,16 @@ class AppResolver:
 
         if not query_lower:
             return None
-        name_matches = process.extract(query_lower, all_apps_keys_lower, scorer=fuzz.WRatio, limit=5)
+        name_matches = process.extract(query_lower, all_apps_keys_lower, scorer=fuzz.WRatio, limit=8)
 
         # Convert the matched lowercase keys back to original registry keys and scores
         # name_matches format: [(matched_lower_key, score, index)]
         resolved_name_matches = []
         for matched_lower, score, _ in name_matches:
             original_name = all_apps_lower[matched_lower]
-            resolved_name_matches.append((original_name, score))
+            token_score = fuzz.token_set_ratio(query_lower, matched_lower)
+            resolved_name_matches.append((original_name, max(score, token_score)))
+        resolved_name_matches.sort(key=lambda item: item[1], reverse=True)
 
         category_matches = []
         for name, data in self.registry.items():
@@ -112,11 +114,7 @@ class AppResolver:
         # SAFETY NET: Harden against short/generic queries (e.g. "game", "app")
         # If query is short (< 6 chars) or category matching failed,
         # require much higher confidence (95+) to avoid nonsensical matches.
-        confidence_threshold = 60
-        if len(query_lower) < 6 or best_cat_score < 80:
-            confidence_threshold = 95
-
-        if best_name_score < confidence_threshold:
+        if best_name_score < 55:
             return None
 
         best_match, score = resolved_name_matches[0]
@@ -127,12 +125,14 @@ class AppResolver:
             if score_diff <= 10:
                 return ClarificationRequired([m[0] for m in resolved_name_matches[:4]])
 
-        # Single clear match
+        # Strong match: open directly. Moderate matches: ask before launch.
         if score >= 80:
             return best_match
-
-        # If score is between threshold-80 and no clear ambiguity, we still ask for clarification
-        return ClarificationRequired([m[0] for m in resolved_name_matches[:3]])
+        if score >= 55:
+            if len(resolved_name_matches) > 1 and score - resolved_name_matches[1][1] <= 8:
+                return ClarificationRequired([m[0] for m in resolved_name_matches[:3]])
+            return ClarificationRequired([best_match])
+        return None
 
 # Singleton instance
 resolver = AppResolver()

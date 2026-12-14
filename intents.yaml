@@ -82,6 +82,11 @@ volume_mute:
   params: { "key": "mute" }
   caption: "Toggling mute."
 
+volume_set:
+  action: "volume"
+  params: { "level": 50 }
+  caption: "Setting the system volume."
+
 media_play_pause:
   action: "media"
   params: { "key": "playpause" }

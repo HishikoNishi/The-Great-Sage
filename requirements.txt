@@ -9,4 +9,5 @@ pyyaml
 python-dotenv
 sounddevice
 httpx
+pycaw
 

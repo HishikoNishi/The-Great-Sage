@@ -33,6 +33,9 @@ python main.py
     - `SPEAKING`: Playing Japanese audio with synced captions.
 - **Overlay**: A futuristic visualizer that reacts to audio amplitude.
 - **Computer controls**: Voice commands can adjust volume, control media playback, capture a confirmed screenshot, show the desktop, and open display or sound settings. Shutdown, restart, sleep, and other shell commands require confirmation.
+- **System tray menu**: Right-click the Great Sage tray icon for Listen, Pause/Resume, Settings, Conversation history, and Quit. Settings and history open native Windows dialogs so they remain available even while the transparent core is hidden.
+- **Desktop context and confirmations**: Great Sage can use the active window title and running app names to understand context. Uncertain app/game matches are spoken back for a yes/no confirmation before launching. It does not inspect unapproved file contents.
+- **On-screen study help**: Say “solve this problem on my screen” or “read this page” to request a one-time screenshot analysis. Great Sage explains visible exercises and can fill a clearly identified answer field only when explicitly asked; it never submits the page. The screenshot is sent to the configured `OLLAMA_HOST` vision model (`OLLAMA_VISION_MODEL`, default `gemma4:12b`) and is not saved by Great Sage. With the default localhost Ollama setup, image processing stays on this PC.
 - **Approved file search**: Say “grant folder access” to choose a folder in Windows. Great Sage can then search for and open matching files only inside approved folders, asking before opening. Folder grants are stored in `approved_folders.json`; they are local path permissions and should be reviewed/re-approved when moving to another PC or Windows install. The app does not read or upload file contents.
 
 ## Configuration

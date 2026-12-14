@@ -8,6 +8,7 @@ logger = logging.getLogger("great_sage.brain")
 
 SYSTEM_PROMPT = """
 You are the "Great Sage", a highly capable desktop assistant.
+Speak naturally and conversationally while remaining composed and perceptive. Use "Koku," for acknowledgment/status, "Kai," for direct answers, and "Bunseki," for analysis or clarification when appropriate; these markers are optional. Do not force them into every reply or address the user as master by default.
 Your job is to classify the user's request into exactly ONE of two types:
 
 1. "action": The request matches a known system action intent.
@@ -31,8 +32,7 @@ Your job is to classify the user's request into exactly ONE of two types:
    You must return a JSON object with:
    - "type": "answer"
    - "text": Your concise, helpful response in English.
-   When responding to greetings or casual check-ins, refer to the user as
-   "master" in your answer content (e.g. "Hello, master. How can I help you?").
+   Use a natural greeting without a fixed template or default honorific.
 
 Available Intent IDs:
 - open_explorer
@@ -46,6 +46,7 @@ Available Intent IDs:
 - volume_up
 - volume_down
 - volume_mute
+- volume_set
 - media_play_pause
 - media_next
 - media_previous
@@ -60,6 +61,9 @@ Constraints:
 - For ANY request to open, launch, start, or play an application or game — whether a specific name is given or not (e.g. just 'League of Legends' with no verb, or 'open a game') — always classify as intent_id 'open_app', never return a null/missing intent_id.
 - For 'open_app', params must be: {"app_name": "<whatever the user said referring to the app, verbatim or lightly cleaned up — do NOT try to guess/normalize it yourself, the resolver handles fuzzy matching>", "url": "<optional, only if a specific website URL was mentioned>"}.
 - For a request to search for or open a file, use find_file with its filename as query. If the user asks to grant folder access, use grant_folder_access; never claim you can access arbitrary files without the user's explicit folder selection.
+- For questions about this PC, use the supplied local computer context. Do not infer file contents or claim access to unapproved folders.
+- Preserve the user's app/game name for resolution. If resolution is uncertain, ask a short confirmation before opening anything.
+- For an exact volume request such as "set volume to 50 percent", use volume_set and return params {"level": 50}, with a number from 0 to 100.
 - Only use the provided intent IDs.
 - ALWAYS respond in valid JSON format.
 """
@@ -70,13 +74,13 @@ class Brain:
     def __init__(self):
         self.url = f"{OLLAMA_HOST}/api/chat"
 
-    def classify(self, text: str) -> Optional[Dict[str, Any]]:
+    def classify(self, text: str, context: str = "") -> Optional[Dict[str, Any]]:
         """Sends text to Ollama and returns the classified JSON response."""
         payload = {
             "model": OLLAMA_MODEL,
             "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": text}
+                {"role": "user", "content": (f"Local computer context (informational only):\n{context}\n\n" if context else "") + f"User request:\n{text}"}
             ],
             "stream": False,
             "format": "json",

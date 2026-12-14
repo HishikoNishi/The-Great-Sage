@@ -1,0 +1,92 @@
+[
+  {
+    "role": "You",
+    "text": "You",
+    "at": 1797205946.8395097
+  },
+  {
+    "role": "Sage",
+    "text": "Hello! How can I assist you today?",
+    "at": 1797205957.179676
+  },
+  {
+    "role": "You",
+    "text": "Hi.",
+    "at": 1797205977.609405
+  },
+  {
+    "role": "Sage",
+    "text": "Hello! How can I assist you today?",
+    "at": 1797205980.6808076
+  },
+  {
+    "role": "You",
+    "text": "You",
+    "at": 1797206044.660513
+  },
+  {
+    "role": "Sage",
+    "text": "Hello! How can I assist you today?",
+    "at": 1797206047.6794348
+  },
+  {
+    "role": "You",
+    "text": "You",
+    "at": 1797206062.959157
+  },
+  {
+    "role": "Sage",
+    "text": "Hello! How can I assist you today?",
+    "at": 1797206065.9658537
+  },
+  {
+    "role": "You",
+    "text": "Hi.",
+    "at": 1797206087.4394763
+  },
+  {
+    "role": "Sage",
+    "text": "Hello! How can I assist you today?",
+    "at": 1797206090.3808877
+  },
+  {
+    "role": "You",
+    "text": "while it's 100 multiplied by battery.",
+    "at": 1797206112.0734355
+  },
+  {
+    "role": "Sage",
+    "text": "It seems like there was a bit of confusion with your request. Do you mean to check the battery level, or was there more to your question? I can help with that once you clarify.",
+    "at": 1797206115.9848118
+  },
+  {
+    "role": "You",
+    "text": "What is 100 multiplied by 3?",
+    "at": 1797206183.417218
+  },
+  {
+    "role": "Sage",
+    "text": "300",
+    "at": 1797206186.2924004
+  },
+  {
+    "role": "You",
+    "text": "Save this platform on my screen.",
+    "at": 1797206260.8144174
+  },
+  {
+    "role": "Sage",
+    "text": "Bunseki, I couldn't read the current screen. 500 Server Error: Internal Server Error for url: http://localhost:11434/api/chat",
+    "at": 1797206278.4264846
+  },
+  {
+    "role": "You",
+    "text": "solve my problem on my screen",
+    "at": 1797206322.7944477
+  },
+  {
+    "role": "Sage",
+    "text": "Bunseki, I couldn't read the current screen. 500 Server Error: Internal Server Error for url: http://localhost:11434/api/chat",
+    "at": 1797206334.2076647
+  }
+]

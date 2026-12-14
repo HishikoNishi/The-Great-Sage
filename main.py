@@ -53,6 +53,7 @@ logger.info(f"[PROCESS_TRACE] main thread={threading.current_thread().name} (ID=
 class GreatSageApp:
     def __init__(self):
         self.is_listening = False
+        self._listen_lock = threading.Lock()
         self.is_paused = False
         self.stop_requested = threading.Event()
         self.overlay_thread = None
@@ -69,9 +70,64 @@ class GreatSageApp:
             on_pause=self.toggle_pause,
             on_quit=self.quit_app,
             on_menu_click=lambda: overlay.play_ui_sfx("interfaceClick"),
+            on_settings=self.open_settings_window,
+            on_history=self.open_history_window,
         )
 
-    def handle_failure(self, error_msg: str):
+    def _launch_tray_window(self, title, build):
+        def run_window():
+            import tkinter as tk
+            from tkinter import ttk
+            root = tk.Tk()
+            root.title(title)
+            root.resizable(False, False)
+            root.attributes("-topmost", True)
+            build(root, tk, ttk)
+            root.mainloop()
+        threading.Thread(target=run_window, daemon=True).start()
+
+    def open_settings_window(self):
+        settings = overlay.load_visual_settings()
+        def build(root, tk, ttk):
+            root.geometry("360x250")
+            tk.Label(root, text="GREAT SAGE SETTINGS", font=("Segoe UI", 12, "bold")).pack(pady=(16, 8))
+            controls = {}
+            for key, title, low, high in [
+                ("coreSize", "Core size", 120, 260),
+                ("ringCount", "Planetary rings", 1, 3),
+                ("starDensity", "Star density", 10, 100),
+            ]:
+                frame = ttk.Frame(root, padding=(20, 4))
+                frame.pack(fill="x")
+                ttk.Label(frame, text=title, width=16).pack(side="left")
+                value = tk.IntVar(value=settings[key])
+                ttk.Scale(frame, from_=low, to=high, variable=value, orient="horizontal").pack(side="left", fill="x", expand=True)
+                controls[key] = value
+            def save():
+                overlay.set_visual_settings({key: value.get() for key, value in controls.items()})
+                root.destroy()
+            ttk.Button(root, text="Save", command=save).pack(pady=14)
+        self._launch_tray_window("Great Sage Settings", build)
+
+    def open_history_window(self):
+        rows = overlay.load_conversation_history()[-100:]
+        def build(root, tk, ttk):
+            root.geometry("560x420")
+            tk.Label(root, text="CONVERSATION HISTORY", font=("Segoe UI", 12, "bold")).pack(pady=10)
+            frame = ttk.Frame(root, padding=12)
+            frame.pack(fill="both", expand=True)
+            listing = tk.Listbox(frame, activestyle="none", font=("Segoe UI", 10))
+            scrollbar = ttk.Scrollbar(frame, orient="vertical", command=listing.yview)
+            listing.configure(yscrollcommand=scrollbar.set)
+            listing.pack(side="left", fill="both", expand=True)
+            scrollbar.pack(side="right", fill="y")
+            for row in rows:
+                stamp = time.strftime("%Y-%m-%d %H:%M", time.localtime(row.get("at", 0)))
+                listing.insert("end", f"{stamp}  {row.get('role', 'Sage')}: {row.get('text', '')}")
+            ttk.Button(root, text="Clear history", command=lambda: (overlay.clear_conversation_history(), listing.delete(0, "end"))).pack(pady=(0, 12))
+        self._launch_tray_window("Great Sage History", build)
+
+    def handle_failure(self, error_msg: str, speak: bool = True):
         """Consistent failure feedback: visual glitch + spoken Japanese response."""
         logger.info(f"Handling failure: {error_msg}")
         overlay.show()
@@ -90,6 +146,11 @@ class GreatSageApp:
             overlay.set_caption(error_msg)
         except Exception:
             pass
+
+        if not speak:
+            # Leave the core visible with the failure caption until the session's
+            # finally block finishes; hiding here made it vanish mid-response.
+            return
         
         # Attempt spoken feedback
         try:
@@ -132,13 +193,17 @@ class GreatSageApp:
             logger.info("Assistant is paused. Ignoring trigger.")
             return
 
-        if not self.is_listening:
+        with self._listen_lock:
+            if self.is_listening:
+                logger.info("Listen request ignored: a session is already active.")
+                return
+            self.is_listening = True
             self.stop_requested.clear()
-            # Start listening in a separate thread to avoid blocking the trigger
             threading.Thread(target=self.listen_loop, daemon=True).start()
 
     def handle_ui_command(self, command):
         command = command.strip().upper()
+        logger.info("UI control received: %s", command)
         if command == "LISTEN":
             self.is_paused = False
             self.trigger_listen()
@@ -167,7 +232,6 @@ class GreatSageApp:
     def listen_loop(self):
         """The core pipeline: STT -> Brain -> Action -> Feedback."""
         start_total = time.time()
-        self.is_listening = True
         overlay.show() # Core should appear when we start listening
         overlay.set_mode('listening')
         overlay.set_caption("Listening...")
@@ -209,10 +273,10 @@ class GreatSageApp:
                     clean_text = re.sub(r'^(a\s+|the\s+)', '', clean_text)
                     clean_text = clean_text.strip('.,!? ')
 
-                    # Lowered threshold for narrowed context (65)
-                    match = process.extractOne(clean_text, self.pending_candidates, scorer=fuzz.WRatio)
-                    if match and match[1] >= 65:
-                        resolved_app = match[0]
+                    yes_words = {"yes", "yeah", "yep", "correct", "right", "open it", "do it", "đúng", "đúng rồi", "ừ", "được"}
+                    no_words = {"no", "nope", "cancel", "don't", "do not", "wrong", "không", "hủy"}
+                    if clean_text in yes_words:
+                        resolved_app = self.pending_candidates[0]
                         logger.info(f"Resolved from candidates: {resolved_app}")
                         self.pending_candidates = None
                         self.pending_timestamp = 0
@@ -222,26 +286,57 @@ class GreatSageApp:
                             "intent_id": "open_app",
                             "params": {"app_name": resolved_app}
                         }
-                    else:
-                        logger.info(f"Input '{clean_text}' didn't match pending candidates {self.pending_candidates}")
+                    elif clean_text in no_words:
                         self.pending_candidates = None
                         self.pending_timestamp = 0
-                        # Fall back to normal brain classification
-                        overlay.set_mode('thinking')
-                        overlay.set_caption("Thinking...")
-                        brain_start = time.time()
-                        result = brain.classify(text)
-                        brain_duration = time.time() - brain_start
-                        if not result:
-                            self.handle_failure("I couldn't tell which one you meant.")
-                            return
+                        result = {"type": "answer", "text": "Koku, understood. I won't open it. What did you mean to open?"}
+                    else:
+                        match = process.extractOne(clean_text, self.pending_candidates, scorer=fuzz.WRatio)
+                        if match and match[1] >= 65:
+                            resolved_app = match[0]
+                            self.pending_candidates = None
+                            self.pending_timestamp = 0
+                            result = {"type": "action", "intent_id": "open_app", "params": {"app_name": resolved_app}}
+                        else:
+                            logger.info("Clarification reply was not yes/no or an app name: %s", clean_text)
+                            self.pending_candidates = None
+                            self.pending_timestamp = 0
+                            overlay.set_mode('thinking')
+                            overlay.set_caption("Thinking...")
+                            brain_start = time.time()
+                            from computer_context import describe_computer
+                            result = brain.classify(text, context=describe_computer())
+                            brain_duration = time.time() - brain_start
+                            if not result:
+                                self.handle_failure("I couldn't tell which one you meant.")
+                                return
             else:
-                # Normal Brain Classification
+                from screen_assist import is_screen_request, wants_fill, answer_from_screen
                 overlay.set_mode('thinking')
                 overlay.set_caption("Thinking...")
-                brain_start = time.time()
-                result = brain.classify(text)
-                brain_duration = time.time() - brain_start
+                if is_screen_request(text):
+                    # Hide the translucent core while capturing so it cannot obscure page content.
+                    overlay.hide()
+                    time.sleep(0.3)
+                    try:
+                        screen_answer = answer_from_screen(text, fill=wants_fill(text))
+                        result = {"type": "answer", "text": screen_answer}
+                    except Exception as exc:
+                        logger.exception("On-screen study assistance failed")
+                        from screen_assist import ScreenAssistError
+                        if isinstance(exc, ScreenAssistError):
+                            message = str(exc)
+                        else:
+                            message = "Bunseki, I couldn't read the current screen. Please try again."
+                        result = {"type": "answer", "text": message}
+                    finally:
+                        overlay.show()
+                    overlay.set_mode('thinking')
+                else:
+                    brain_start = time.time()
+                    from computer_context import describe_computer
+                    result = brain.classify(text, context=describe_computer())
+                    brain_duration = time.time() - brain_start
 
             if not result:
                 logger.error("Brain failed to classify request.")
@@ -320,7 +415,10 @@ class GreatSageApp:
                         logger.info(f"Ambiguity detected: {candidates}")
 
                         # Speak clarification question
-                        question_text = f"I found several matches: {', '.join(candidates)}. Please say the exact name."
+                        if len(candidates) == 1:
+                            question_text = f"Bunseki, did you mean to open {candidates[0]}? Say yes to confirm or no to cancel."
+                        else:
+                            question_text = f"Bunseki, I found several possible apps: {', '.join(candidates[:3])}. Say the one you meant, or say no to cancel."
 
                         try:
                             from translate import to_great_sage_japanese
@@ -500,7 +598,9 @@ class GreatSageApp:
 
                 except Exception as e:
                     logger.error(f"Dynamic voice pipeline failed: {e}")
-                    self.handle_failure("I couldn't synthesize a response.")
+                    # Avoid calling the same unavailable/invalid Fish Audio voice again
+                    # just to synthesize an error message.
+                    self.handle_failure("I couldn't synthesize a response.", speak=False)
 
         except Exception as e:
             logger.exception(f"Error in listen loop: {e}")
@@ -509,13 +609,16 @@ class GreatSageApp:
         finally:
             total_duration = time.time() - start_total
             logger.info(f"[TIMING] Total pipeline: {total_duration:.2f}s")
-            self.reset_to_standby()
+            self.reset_to_standby(release=True)
 
-    def reset_to_standby(self):
+    def reset_to_standby(self, release=False):
         time.sleep(0.2 if self.stop_requested.is_set() else 2)
         overlay.set_mode('standby')
         overlay.set_caption("")
-        self.is_listening = False
+        overlay.hide()
+        if release:
+            with self._listen_lock:
+                self.is_listening = False
 
     def setup_hotkey(self):
         """Sets up the global hotkey trigger."""
@@ -554,6 +657,7 @@ class GreatSageApp:
     def on_overlay_ready(self):
         """Called by pywebview once the GUI loop is live and the window is ready."""
         logger.info("Overlay ready — registering hotkey.")
+        overlay.set_visual_settings(overlay.load_visual_settings())
         self.setup_hotkey()
 
     def run(self):

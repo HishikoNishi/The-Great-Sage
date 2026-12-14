@@ -11,6 +11,7 @@ import win32api
 import base64
 import mimetypes
 import json
+from config import CONVERSATION_HISTORY_FILE, VISUAL_SETTINGS_FILE
 
 logger = logging.getLogger("great_sage.wpf_adapter")
 
@@ -37,6 +38,7 @@ class WpfOverlayAdapter:
         self._audio_events = {}
         self._events_lock = threading.Lock()
         self.ui_command_handler = None
+        self._history_lock = threading.Lock()
 
         # Mock window object to satisfy existing code: overlay.window.show()/hide()
         class MockWindow:
@@ -268,10 +270,45 @@ class WpfOverlayAdapter:
         self._send_js("window.stopVoiceLine && window.stopVoiceLine()", "stop_voice")
 
     def record_conversation(self, role: str, text: str):
+        with self._history_lock:
+            try:
+                rows = json.loads(Path(CONVERSATION_HISTORY_FILE).read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                rows = []
+            rows.append({"role": role, "text": str(text)[:500], "at": time.time()})
+            Path(CONVERSATION_HISTORY_FILE).write_text(
+                json.dumps(rows[-100:], ensure_ascii=False, indent=2), encoding="utf-8"
+            )
         self._send_js(
             f"window.recordConversation({json.dumps(role)}, {json.dumps(text)})",
             "record_conversation",
         )
+
+    def load_conversation_history(self):
+        try:
+            return json.loads(Path(CONVERSATION_HISTORY_FILE).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return []
+
+    def clear_conversation_history(self):
+        with self._history_lock:
+            Path(CONVERSATION_HISTORY_FILE).write_text("[]", encoding="utf-8")
+        self._send_js("localStorage.removeItem('sage-history'); renderHistory()", "clear_history")
+
+    def set_visual_settings(self, settings: dict):
+        Path(VISUAL_SETTINGS_FILE).write_text(
+            json.dumps(settings, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        self._send_js(f"window.applyVisualSettings({json.dumps(settings)})", "visual_settings")
+
+    def load_visual_settings(self):
+        defaults = {"coreSize": 180, "ringCount": 3, "starDensity": 60}
+        try:
+            data = json.loads(Path(VISUAL_SETTINGS_FILE).read_text(encoding="utf-8"))
+            defaults.update({k: int(data[k]) for k in defaults if k in data})
+        except (OSError, ValueError, TypeError):
+            pass
+        return defaults
 
     def stop(self):
         logger.info("[SHUTDOWN_TRACE] WpfOverlayAdapter.stop() called")

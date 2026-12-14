@@ -32,26 +32,19 @@ function renderHistory() {
   }));
 }
 
+window.applyVisualSettings = function(settings) {
+  window.baseCoreScale = Number(settings.coreSize || 180);
+  window.ringCount = Number(settings.ringCount || 3);
+  window.starDensity = Number(settings.starDensity || 60);
+  localStorage.setItem('sage-core-size', window.baseCoreScale);
+  localStorage.setItem('sage-ring-count', window.ringCount);
+  localStorage.setItem('sage-star-density', window.starDensity);
+};
+
 window.addEventListener('DOMContentLoaded', () => {
-  const mic = document.getElementById('micBtn');
-  mic?.addEventListener('click', () => {
-    const on = mic.getAttribute('aria-pressed') !== 'true';
-    mic.setAttribute('aria-pressed', String(on)); mic.textContent = on ? 'MIC ON' : 'MIC OFF';
-    window.requestAssistantControl(on ? 'LISTEN' : 'PAUSE');
-  });
-  document.getElementById('stopBtn')?.addEventListener('click', () => window.requestAssistantControl('STOP'));
-  document.getElementById('settingsBtn')?.addEventListener('click', () => document.getElementById('settings-panel').classList.toggle('open'));
-  document.getElementById('historyBtn')?.addEventListener('click', () => { renderHistory(); document.getElementById('history-panel').classList.toggle('open'); });
-  document.getElementById('clearHistoryBtn')?.addEventListener('click', () => { localStorage.removeItem('sage-history'); renderHistory(); });
-  document.getElementById('coreSize')?.addEventListener('input', e => { window.baseCoreScale = Number(e.target.value); localStorage.setItem('sage-core-size', e.target.value); });
-  document.getElementById('ringCount')?.addEventListener('input', e => { window.ringCount = Number(e.target.value); localStorage.setItem('sage-ring-count', e.target.value); });
-  document.getElementById('starDensity')?.addEventListener('input', e => { window.starDensity = Number(e.target.value); localStorage.setItem('sage-star-density', e.target.value); });
   window.baseCoreScale = Number(localStorage.getItem('sage-core-size') || 180);
   window.ringCount = Number(localStorage.getItem('sage-ring-count') || 3);
   window.starDensity = Number(localStorage.getItem('sage-star-density') || 60);
-  document.getElementById('coreSize').value = window.baseCoreScale;
-  document.getElementById('ringCount').value = window.ringCount;
-  document.getElementById('starDensity').value = window.starDensity;
   renderHistory();
 });
 
@@ -59,14 +52,15 @@ window.setMode = function(mode) {
   const modeEl = document.getElementById('mode');
   if (!modeEl) return;
 
+  const previousMode = window.currentMode;
   modeEl.textContent = mode.toUpperCase();
   window.currentMode = mode;
 
   // SFX for state transitions
-  if (mode === 'listening') {
+  if (mode === 'listening' && previousMode !== 'listening') {
     const sfxOpen = new Audio('../assets/sfx/core_UI_open.wav');
     sfxOpen.play().catch(() => {});
-  } else if (mode === 'standby') {
+  } else if (mode === 'standby' && previousMode && previousMode !== 'standby') {
     const sfxClose = new Audio('../assets/sfx/Core_UI_Close.wav');
     sfxClose.play().catch(() => {});
   }
@@ -107,6 +101,8 @@ window.setCaption = function(text) {
     return;
   }
   trans.textContent = text;
+  const match = String(text).match(/^(Koku|Kai|Bunseki),/i);
+  trans.dataset.tag = match ? match[1].toUpperCase() : (text ? 'GREAT SAGE' : '');
   if (window.chrome && window.chrome.webview) {
     window.chrome.webview.postMessage("CAPTION_TRACE:JS_DOM_UPDATED:" + String(trans.textContent));
   }

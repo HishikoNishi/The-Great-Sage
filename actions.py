@@ -98,7 +98,37 @@ class ActionExecutor:
         pyautogui.scroll(amount)
         return True
 
-    def _volume(self, key: str) -> bool:
+    def _volume(self, key: str = None, level: float = None) -> bool:
+        """Set master volume to an exact percent or use media-key adjustments."""
+        if level is not None:
+            try:
+                percent = float(level)
+            except (TypeError, ValueError):
+                return False
+            if not 0 <= percent <= 100:
+                logger.warning("Ignoring volume level outside 0..100: %s", level)
+                return False
+            try:
+                from ctypes import POINTER, cast
+                from comtypes import CLSCTX_ALL
+                from pycaw.pycaw import AudioUtilities, IAudioEndpointVolume
+
+                device = AudioUtilities.GetSpeakers()
+                endpoint = getattr(device, "EndpointVolume", None)
+                if endpoint is None:
+                    endpoint = cast(
+                        device.Activate(IAudioEndpointVolume._iid_, CLSCTX_ALL, None),
+                        POINTER(IAudioEndpointVolume),
+                    )
+                endpoint.SetMasterVolumeLevelScalar(percent / 100.0, None)
+                return True
+            except ImportError:
+                logger.error("Exact volume control requires pycaw; install project requirements.")
+                return False
+            except Exception as exc:
+                logger.error("Could not set master volume: %s", exc)
+                return False
+
         allowed = {"up", "down", "mute"}
         if key not in allowed:
             return False

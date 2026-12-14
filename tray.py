@@ -15,11 +15,15 @@ class TrayManager:
         on_pause: Callable,
         on_quit: Callable,
         on_menu_click: Callable | None = None,
+        on_settings: Callable | None = None,
+        on_history: Callable | None = None,
     ):
         self.on_listen = on_listen
         self.on_pause = on_pause
         self.on_quit = on_quit
         self.on_menu_click = on_menu_click
+        self.on_settings = on_settings
+        self.on_history = on_history
         self.icon = None
         self.running = False
 
@@ -34,9 +38,13 @@ class TrayManager:
     def start(self):
         """Launches the tray icon in a separate thread."""
         menu = pystray.Menu(
-            pystray.MenuItem("Listen now", self._on_listen_clicked),
-            pystray.MenuItem("Pause", self._on_pause_clicked),
-            pystray.MenuItem("Quit", self._on_quit_clicked)
+            pystray.MenuItem("Listen now", self._on_listen_clicked, default=True),
+            pystray.MenuItem("Pause / Resume", self._on_pause_clicked),
+            pystray.Menu.SEPARATOR,
+            pystray.MenuItem("Settings", self._on_settings_clicked),
+            pystray.MenuItem("Conversation history", self._on_history_clicked),
+            pystray.Menu.SEPARATOR,
+            pystray.MenuItem("Quit", self._on_quit_clicked),
         )
 
         self.icon = pystray.Icon("Great Sage", self.create_image(), "Great Sage", menu)
@@ -61,6 +69,14 @@ class TrayManager:
 
     def _on_quit_clicked(self, icon, item):
         self._menu_action(self.on_quit)
+
+    def _on_settings_clicked(self, icon, item):
+        if self.on_settings:
+            self._menu_action(self.on_settings)
+
+    def _on_history_clicked(self, icon, item):
+        if self.on_history:
+            self._menu_action(self.on_history)
 
     def stop(self):
         """Stop the tray icon."""

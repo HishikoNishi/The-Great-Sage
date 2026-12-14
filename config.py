@@ -11,6 +11,7 @@ BASE_DIR = Path(__file__).parent.absolute()
 # Ollama Config
 OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://localhost:11434")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:3b")
+OLLAMA_VISION_MODEL = os.getenv("OLLAMA_VISION_MODEL", "gemma4:12b")
 OLLAMA_TIMEOUT = int(os.getenv("OLLAMA_TIMEOUT", "120"))
 
 # Fish Audio Config
@@ -29,6 +30,8 @@ OVERLAY_FILE = BASE_DIR / os.getenv("OVERLAY_FILE", "overlay/great-sage-core.htm
 APP_REGISTRY_FILE = BASE_DIR / "app_registry.json"
 APP_CATEGORIES_FILE = BASE_DIR / "app_categories.yaml"
 APPROVED_FOLDERS_FILE = BASE_DIR / "approved_folders.json"
+VISUAL_SETTINGS_FILE = BASE_DIR / "visual_settings.json"
+CONVERSATION_HISTORY_FILE = BASE_DIR / "conversation_history.json"
 
 # Global Settings
 LOG_FILE = BASE_DIR / "great_sage.log"

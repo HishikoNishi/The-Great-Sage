@@ -1,1 +1,434 @@
-{"Brave": {"path": "C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe", "category": "browser"}}
+{
+  "blur": {
+    "path": "D:\\blur\\blur\\blur-gui.exe",
+    "category": "unknown"
+  },
+  "Complete Access Hub": {
+    "path": "C:\\Program Files\\Complete Access Hub\\Complete Access Hub.exe",
+    "category": "unknown"
+  },
+  "Excel": {
+    "path": "C:\\Program Files\\Microsoft Office\\root\\Office16\\EXCEL.EXE",
+    "category": "productivity"
+  },
+  "iLok License Manager": {
+    "path": "C:\\Program Files (x86)\\iLok License Manager\\iLok License Manager.exe",
+    "category": "unknown"
+  },
+  "OBS Studio": {
+    "path": "D:\\obs-studio\\bin\\64bit\\obs64.exe",
+    "category": "unknown"
+  },
+  "PowerPoint": {
+    "path": "C:\\Program Files\\Microsoft Office\\root\\Office16\\POWERPNT.EXE",
+    "category": "unknown"
+  },
+  "TikTok LIVE Studio": {
+    "path": "D:\\TikTok LIVE Studio\\TikTok LIVE Studio Launcher.exe",
+    "category": "unknown"
+  },
+  "Word": {
+    "path": "C:\\Program Files\\Microsoft Office\\root\\Office16\\WINWORD.EXE",
+    "category": "productivity"
+  },
+  "WSL Settings": {
+    "path": "C:\\WINDOWS\\Installer\\{FC60318A-104F-41CF-A030-1AA3E98DBEFC}\\wsl.ico",
+    "category": "system"
+  },
+  "WSL": {
+    "path": "C:\\WINDOWS\\Installer\\{FC60318A-104F-41CF-A030-1AA3E98DBEFC}\\wsl.ico",
+    "category": "unknown"
+  },
+  "Hyper-V Manager": {
+    "path": "C:\\WINDOWS\\System32\\mmc.exe",
+    "category": "unknown"
+  },
+  "VMCreate": {
+    "path": "C:\\Program Files\\Hyper-V\\VMCreate.exe",
+    "category": "unknown"
+  },
+  "AOMEI Partition Assistant 10.12.1": {
+    "path": "C:\\Program Files (x86)\\AOMEI Partition Assistant\\PartAssist.exe",
+    "category": "unknown"
+  },
+  "User Help": {
+    "path": "C:\\Program Files (x86)\\AOMEI Partition Assistant\\Help.exe",
+    "category": "unknown"
+  },
+  "User Manual (PDF)": {
+    "path": "C:\\Program Files (x86)\\AOMEI Partition Assistant\\Manual.PDF",
+    "category": "unknown"
+  },
+  "AULA F75": {
+    "path": "C:\\Program Files (x86)\\AULA\\F75\\OemDrv.exe",
+    "category": "unknown"
+  },
+  "Blackmagic RAW Player": {
+    "path": "C:\\Program Files (x86)\\Blackmagic Design\\Blackmagic RAW\\Blackmagic RAW Player\\BlackmagicRAWPlayer.exe",
+    "category": "unknown"
+  },
+  "Blackmagic RAW Speed Test": {
+    "path": "C:\\Program Files (x86)\\Blackmagic Design\\Blackmagic RAW\\Blackmagic RAW Speed Test\\BlackmagicRAWSpeedTest.exe",
+    "category": "unknown"
+  },
+  "Blackmagic Proxy Generator Lite": {
+    "path": "D:\\DaVinci\\Resolve.exe",
+    "category": "unknown"
+  },
+  "Blackmagic Remote Monitor": {
+    "path": "D:\\DaVinci\\Blackmagic Remote Monitor.exe",
+    "category": "unknown"
+  },
+  "DaVinci Control Panels": {
+    "path": "C:\\Program Files (x86)\\Blackmagic Design\\DaVinci Control Panels\\Setup Utility\\DaVinci Control Panels Setup.exe",
+    "category": "system"
+  },
+  "DaVinci Resolve": {
+    "path": "D:\\DaVinci\\Resolve.exe",
+    "category": "unknown"
+  },
+  "Fairlight Studio Utility": {
+    "path": "C:\\Program Files (x86)\\Blackmagic Design\\DaVinci Control Panels\\Fairlight Studio Utility\\Fairlight Studio Utility.exe",
+    "category": "unknown"
+  },
+  "Changelog": {
+    "path": "C:\\Program Files\\Klanghelm\\DC1A3\\changelog.txt",
+    "category": "unknown"
+  },
+  "User guide": {
+    "path": "C:\\Program Files\\Klanghelm\\DC1A3\\DC1A3-manual.pdf",
+    "category": "unknown"
+  },
+  "FurMark2 x64": {
+    "path": "C:\\Program Files\\Geeks3D\\FurMark2_x64\\FurMark_GUI.exe",
+    "category": "unknown"
+  },
+  "About Java": {
+    "path": "C:\\Program Files\\Java\\jre1.8.0_513\\bin\\javacpl.exe",
+    "category": "unknown"
+  },
+  "Check For Updates": {
+    "path": "C:\\Program Files\\Java\\jre1.8.0_513\\bin\\javacpl.exe",
+    "category": "unknown"
+  },
+  "Configure Java": {
+    "path": "C:\\Program Files\\Java\\jre1.8.0_513\\bin\\javacpl.exe",
+    "category": "unknown"
+  },
+  "MPluginManager": {
+    "path": "C:\\ProgramData\\MeldaProduction\\LIB\\MPluginManager.exe",
+    "category": "unknown"
+  },
+  "Office Language Preferences": {
+    "path": "C:\\Program Files\\Microsoft Office\\root\\Office16\\SETLANG.EXE",
+    "category": "productivity"
+  },
+  "Spreadsheet Compare": {
+    "path": "C:\\Program Files\\Microsoft Office\\root\\Client\\AppVLP.exe",
+    "category": "unknown"
+  },
+  "Analysis Services Deployment Wizard 20": {
+    "path": "C:\\Program Files (x86)\\Microsoft SQL Server Management Studio 20\\Common7\\IDE\\Microsoft.AnalysisServices.Deployment.exe",
+    "category": "unknown"
+  },
+  "SQL Server Management Studio 20": {
+    "path": "C:\\Program Files (x86)\\Microsoft SQL Server Management Studio 20\\Common7\\IDE\\Ssms.exe",
+    "category": "unknown"
+  },
+  "Database Engine Tuning Advisor 20": {
+    "path": "C:\\Program Files (x86)\\Microsoft SQL Server Management Studio 20\\Common7\\DTASHELL.EXE",
+    "category": "unknown"
+  },
+  "SQL Server Profiler 20": {
+    "path": "C:\\Program Files (x86)\\Microsoft SQL Server Management Studio 20\\Common7\\PROFILER.EXE",
+    "category": "unknown"
+  },
+  "Peace": {
+    "path": "D:\\EQ APO\\config\\Peace.exe",
+    "category": "unknown"
+  },
+  "Setup - Back up": {
+    "path": "D:\\EQ APO\\config\\PeaceSetup.exe",
+    "category": "unknown"
+  },
+  "Setup - Basic Settings": {
+    "path": "D:\\EQ APO\\config\\PeaceSetup.exe",
+    "category": "system"
+  },
+  "Setup - Get Help": {
+    "path": "D:\\EQ APO\\config\\PeaceSetup.exe",
+    "category": "unknown"
+  },
+  "Setup - Install": {
+    "path": "D:\\EQ APO\\config\\PeaceSetup.exe",
+    "category": "unknown"
+  },
+  "Setup - Restore": {
+    "path": "D:\\EQ APO\\config\\PeaceSetup.exe",
+    "category": "unknown"
+  },
+  "PotPlayer 64 bit": {
+    "path": "C:\\Users\\HishikoNishi\\PotPlayer\\PotPlayerMini64.exe",
+    "category": "unknown"
+  },
+  "Radmin Viewer 3": {
+    "path": "C:\\Program Files (x86)\\Radmin VPN\\Radmin.exe",
+    "category": "unknown"
+  },
+  "Radmin VPN": {
+    "path": "C:\\Program Files (x86)\\Radmin VPN\\RvRvpnGui.exe",
+    "category": "unknown"
+  },
+  "League of Legends": {
+    "path": "D:\\Riot Games\\Riot Client\\RiotClientServices.exe",
+    "category": "unknown"
+  },
+  "Riot Client": {
+    "path": "D:\\Riot Games\\Riot Client\\RiotClientServices.exe",
+    "category": "game"
+  },
+  "VALORANT": {
+    "path": "D:\\Riot Games\\Riot Client\\RiotClientServices.exe",
+    "category": "game"
+  },
+  "Roblox Player": {
+    "path": "C:\\Program Files\\Roblox\\Versions\\version-2c6fd5e09aaf4cfa\\RobloxPlayerBeta.exe",
+    "category": "game"
+  },
+  "Roblox Studio": {
+    "path": "C:\\Program Files (x86)\\Roblox\\Versions\\version-ff6341faef444107\\RobloxStudioBeta.exe",
+    "category": "game"
+  },
+  "Un-install TDR Nova": {
+    "path": "C:\\Program Files\\Tokyo Dawn Labs\\TDR Nova\\unins000.exe",
+    "category": "unknown"
+  },
+  "UltraViewer": {
+    "path": "C:\\Program Files (x86)\\UltraViewer\\UltraViewer_Desktop.exe",
+    "category": "unknown"
+  },
+  "Application Verifier (X64)": {
+    "path": "C:\\Windows\\System32\\appverif.exe",
+    "category": "unknown"
+  },
+  "Application Verifier (WOW)": {
+    "path": "C:\\Windows\\SysWOW64\\appverif.exe",
+    "category": "unknown"
+  },
+  "Windows App Cert Kit": {
+    "path": "C:\\Program Files (x86)\\Windows Kits\\10\\App Certification Kit\\appcertui.exe",
+    "category": "unknown"
+  },
+  "Documentation for Desktop Apps": {
+    "path": "C:\\Program Files (x86)\\Windows Kits\\10\\Shortcuts\\DesktopAppsDocumentation.url",
+    "category": "unknown"
+  },
+  "Documentation for UWP Apps": {
+    "path": "C:\\Program Files (x86)\\Windows Kits\\10\\Shortcuts\\UWPAppsDocumentation.url",
+    "category": "unknown"
+  },
+  "Sample Desktop Apps": {
+    "path": "C:\\Program Files (x86)\\Windows Kits\\10\\Shortcuts\\DesktopAppsSamples.url",
+    "category": "unknown"
+  },
+  "Sample UWP Apps": {
+    "path": "C:\\Program Files (x86)\\Windows Kits\\10\\Shortcuts\\UWPAppsSamples.url",
+    "category": "unknown"
+  },
+  "Tools for Desktop Apps": {
+    "path": "C:\\Program Files (x86)\\Windows Kits\\10\\Shortcuts\\DesktopAppsToolsDocumentation.url",
+    "category": "unknown"
+  },
+  "Tools for UWP Apps": {
+    "path": "C:\\Program Files (x86)\\Windows Kits\\10\\Shortcuts\\UWPAppsToolsDocumentation.url",
+    "category": "unknown"
+  },
+  "Windows Software Development Kit": {
+    "path": "C:\\WINDOWS\\explorer.exe",
+    "category": "unknown"
+  },
+  "Windows PowerShell ISE 5.1 (x86)": {
+    "path": "C:\\WINDOWS\\syswow64\\WindowsPowerShell\\v1.0\\PowerShell_ISE.exe",
+    "category": "system"
+  },
+  "Windows PowerShell ISE 5.1": {
+    "path": "C:\\WINDOWS\\system32\\WindowsPowerShell\\v1.0\\PowerShell_ISE.exe",
+    "category": "system"
+  },
+  "Administrative Tools": {
+    "path": "C:\\WINDOWS\\system32\\control.exe",
+    "category": "unknown"
+  },
+  "Cursor": {
+    "path": "C:\\Users\\HishikoNishi\\AppData\\Local\\Programs\\cursor\\Cursor.exe",
+    "category": "unknown"
+  },
+  "Discord": {
+    "path": "C:\\Users\\HishikoNishi\\AppData\\Local\\Discord\\Discord.exe",
+    "category": "productivity"
+  },
+  "Medal": {
+    "path": "C:\\Users\\HishikoNishi\\AppData\\Local\\Medal\\current\\Medal.exe",
+    "category": "unknown"
+  },
+  "Ollama": {
+    "path": "C:\\Users\\HishikoNishi\\AppData\\Local\\Programs\\Ollama\\ollama app.exe",
+    "category": "unknown"
+  },
+  "osu!": {
+    "path": "D:\\osu!\\osu!.exe",
+    "category": "unknown"
+  },
+  "Prism Launcher (Cracked)": {
+    "path": "D:\\PrismLauncher\\prismlauncher.exe",
+    "category": "unknown"
+  },
+  "Zalo": {
+    "path": "C:\\Users\\HishikoNishi\\AppData\\Local\\Programs\\Zalo\\Zalo.exe",
+    "category": "unknown"
+  },
+  "LiveCaptions": {
+    "path": "C:\\WINDOWS\\system32\\LiveCaptions.exe",
+    "category": "unknown"
+  },
+  "Magnify": {
+    "path": "C:\\WINDOWS\\system32\\magnify.exe",
+    "category": "unknown"
+  },
+  "Narrator": {
+    "path": "C:\\WINDOWS\\system32\\narrator.exe",
+    "category": "unknown"
+  },
+  "On-Screen Keyboard": {
+    "path": "C:\\WINDOWS\\system32\\osk.exe",
+    "category": "unknown"
+  },
+  "VoiceAccess": {
+    "path": "C:\\WINDOWS\\system32\\voiceaccess.exe",
+    "category": "unknown"
+  },
+  "Benchmark": {
+    "path": "D:\\EQ APO\\Benchmark.exe",
+    "category": "unknown"
+  },
+  "Configuration reference (online)": {
+    "path": "D:\\EQ APO\\Configuration reference (online).url",
+    "category": "unknown"
+  },
+  "Configuration tutorial (online)": {
+    "path": "D:\\EQ APO\\Configuration tutorial (online).url",
+    "category": "unknown"
+  },
+  "Equalizer APO Configuration Editor": {
+    "path": "D:\\EQ APO\\Editor.exe",
+    "category": "productivity"
+  },
+  "Equalizer APO Device Selector": {
+    "path": "D:\\EQ APO\\DeviceSelector.exe",
+    "category": "unknown"
+  },
+  "FL Studio 2025": {
+    "path": "D:\\Image-Line\\FL Studio 2025\\FL64.exe",
+    "category": "unknown"
+  },
+  "More...": {
+    "path": "C:\\Program Files\\Image-Line\\Shared\\Start",
+    "category": "unknown"
+  },
+  "Grabber Help": {
+    "path": "C:\\Program Files (x86)\\Internet Download Manager\\grabber.chm",
+    "category": "unknown"
+  },
+  "IDM Help": {
+    "path": "C:\\Program Files (x86)\\Internet Download Manager\\idman.chm",
+    "category": "unknown"
+  },
+  "Internet Download Manager": {
+    "path": "C:\\Program Files (x86)\\Internet Download Manager\\IDMan.exe",
+    "category": "unknown"
+  },
+  "license": {
+    "path": "C:\\Program Files (x86)\\Internet Download Manager\\license.txt",
+    "category": "unknown"
+  },
+  "TUTORIALS": {
+    "path": "C:\\Program Files (x86)\\Internet Download Manager\\tutor.chm",
+    "category": "unknown"
+  },
+  "IDLE (Python 3.14)": {
+    "path": "C:\\Users\\HishikoNishi\\AppData\\Local\\Python\\pythoncore-3.14-64\\pythonw.exe",
+    "category": "unknown"
+  },
+  "PyDoc (Python 3.14)": {
+    "path": "C:\\Users\\HishikoNishi\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
+    "category": "unknown"
+  },
+  "Python 3.14 Manuals": {
+    "path": "C:\\Users\\HishikoNishi\\AppData\\Local\\Python\\pythoncore-3.14-64\\Doc\\html\\index.html",
+    "category": "unknown"
+  },
+  "Python 3.14": {
+    "path": "C:\\Users\\HishikoNishi\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
+    "category": "unknown"
+  },
+  "Desktop Overlay Host": {
+    "path": "C:\\Program Files (x86)\\RivaTuner Statistics Server\\DesktopOverlayHost.exe",
+    "category": "unknown"
+  },
+  "ReadMe": {
+    "path": "C:\\Program Files (x86)\\RivaTuner Statistics Server\\Doc\\ReadMe.pdf",
+    "category": "unknown"
+  },
+  "RivaTuner Statistics Server": {
+    "path": "C:\\Program Files (x86)\\RivaTuner Statistics Server\\RTSS.exe",
+    "category": "unknown"
+  },
+  "RivaTuner Statistics Server localization reference": {
+    "path": "C:\\Program Files (x86)\\RivaTuner Statistics Server\\SDK\\Doc\\Localization reference.pdf",
+    "category": "unknown"
+  },
+  "RivaTuner Statistics Server skin format reference": {
+    "path": "C:\\Program Files (x86)\\RivaTuner Statistics Server\\SDK\\Doc\\USF skin format reference.pdf",
+    "category": "unknown"
+  },
+  "Samples": {
+    "path": "C:\\Program Files (x86)\\RivaTuner Statistics Server\\SDK\\Samples",
+    "category": "unknown"
+  },
+  "Steam": {
+    "path": "D:\\Steam\\steam.exe",
+    "category": "game"
+  },
+  "Command Prompt": {
+    "path": "C:\\WINDOWS\\system32\\cmd.exe",
+    "category": "unknown"
+  },
+  "Visual Studio Code": {
+    "path": "C:\\Users\\HishikoNishi\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe",
+    "category": "unknown"
+  },
+  "Windows PowerShell (x86)": {
+    "path": "C:\\Windows\\SysWOW64\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "category": "system"
+  },
+  "Windows PowerShell": {
+    "path": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "category": "system"
+  },
+  "Console RAR manual": {
+    "path": "C:\\Program Files\\WinRAR\\Rar.txt",
+    "category": "unknown"
+  },
+  "What is new in the latest version": {
+    "path": "C:\\Program Files\\WinRAR\\WhatsNew.txt",
+    "category": "unknown"
+  },
+  "WinRAR help": {
+    "path": "C:\\Program Files\\WinRAR\\WinRAR.chm",
+    "category": "unknown"
+  },
+  "WinRAR": {
+    "path": "C:\\Program Files\\WinRAR\\WinRAR.exe",
+    "category": "unknown"
+  }
+}
