@@ -16,12 +16,17 @@ class SpeechToText:
         # Fallback threshold if calibration fails
         self.default_energy_threshold = 0.01
 
-    def record_and_transcribe(self, max_duration: int = 10) -> Optional[str]:
+    def record_and_transcribe(
+        self,
+        max_duration: int = 10,
+        initial_silence_timeout: float = 2.0,
+        silence_stop_seconds: float = 1.0,
+    ) -> Optional[str]:
         """
         Records audio using adaptive energy levels to detect end of speech.
         - Calibrates ambient noise for the first 200ms.
-        - Allows up to 2s of initial silence before speech is required.
-        - Stops after 1s of continuous silence after speech has been detected.
+        - Allows the caller to set how long it waits for initial speech.
+        - Stops after the configured continuous silence after speech has been detected.
         - Caps total recording at max_duration.
         """
         logger.info("Recording with adaptive energy VAD...")
@@ -67,12 +72,12 @@ class SpeechToText:
                     audio_buffer.append(data) # Store raw data for Whisper
                     total_duration_ms += frame_duration_ms
 
-                    if speech_detected and silence_duration_ms >= 1000:
+                    if speech_detected and silence_duration_ms >= silence_stop_seconds * 1000:
                         logger.info("Silence detected. Stopping recording.")
                         break
 
-                    if not speech_detected and total_duration_ms >= 2000:
-                        logger.info("No speech detected in first 2 seconds. Stopping.")
+                    if not speech_detected and total_duration_ms >= initial_silence_timeout * 1000:
+                        logger.info("No speech detected in first %.1f seconds. Stopping.", initial_silence_timeout)
                         return None
 
             if not audio_buffer:
