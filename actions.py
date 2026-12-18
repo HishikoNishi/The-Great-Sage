@@ -5,6 +5,7 @@ from typing import Any, Dict, Union
 import logging
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import quote_plus
 
 logger = logging.getLogger("great_sage.actions")
 
@@ -178,6 +179,20 @@ class ActionExecutor:
     def _find_file(self, query: str) -> bool:
         from file_access import find_and_open
         return find_and_open(query)
+
+    def _web_search(self, query: str) -> bool:
+        """Open a web search for the user's explicit query in the default browser."""
+        query = " ".join(str(query or "").split()).strip()
+        if not query:
+            logger.warning("Ignoring an empty web search query")
+            return False
+        try:
+            os.startfile(f"https://duckduckgo.com/?q={quote_plus(query)}")
+            logger.info("Opened web search for query (%s characters)", len(query))
+            return True
+        except Exception as exc:
+            logger.error("Could not open web search: %s", exc)
+            return False
 
     def _system_cmd(self, cmd: str) -> bool:
         """Execute a whitelisted system shell command."""

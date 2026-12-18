@@ -131,3 +131,8 @@ find_file:
   action: "find_file"
   params: { "query": "" }
   caption: "Searching approved folders for your file."
+
+web_search:
+  action: "web_search"
+  params: { "query": "" }
+  caption: "Opening web search results."

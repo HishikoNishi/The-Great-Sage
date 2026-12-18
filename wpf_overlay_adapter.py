@@ -230,6 +230,26 @@ class WpfOverlayAdapter:
         safe_text = text.replace("'", "\\'").replace("\n", "\\n").replace("\r", "")
         self._send_js(f"window.setCaption('{safe_text}')", "set_caption")
 
+    def set_related_visuals(self, items: list):
+        """Render attributed image suggestions around the visual core."""
+        safe_items = []
+        for item in items[:3] if isinstance(items, list) else []:
+            if not isinstance(item, dict):
+                continue
+            image_url = str(item.get("image_url", ""))
+            if not image_url.startswith("https://upload.wikimedia.org/"):
+                continue
+            safe_items.append({
+                key: str(item.get(key, ""))[:180]
+                for key in ("label", "image_url", "source_url", "source", "license", "artist")
+            })
+        if safe_items:
+            logger.info("[VISUAL_TRACE] Sending %s related images to the core overlay", len(safe_items))
+        self._send_js(
+            f"window.setRelatedVisuals({json.dumps(safe_items, ensure_ascii=False)})",
+            "set_related_visuals",
+        )
+
     def play_voice_line(self, file_url: str, audio_id: str = None):
         """
         Reads an audio file, encodes it to Base64, and sends it as a Data URI.

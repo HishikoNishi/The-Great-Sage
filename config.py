@@ -14,6 +14,20 @@ OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:3b")
 OLLAMA_VISION_MODEL = os.getenv("OLLAMA_VISION_MODEL", "gemma4:e2b")
 OLLAMA_TIMEOUT = int(os.getenv("OLLAMA_TIMEOUT", "120"))
 
+# Provider selection: auto keeps the local Ollama setup until an Inferway key is configured.
+AI_PROVIDER = os.getenv("AI_PROVIDER", "auto").strip().lower()
+INFERWAY_API_KEY = os.getenv("INFERWAY_API_KEY", "").strip()
+INFERWAY_BASE_URL = os.getenv("INFERWAY_BASE_URL", "https://api.inferway.ai/v1").rstrip("/")
+INFERWAY_MODEL = os.getenv("INFERWAY_MODEL", "qwen/qwen4-35b-a3b-uncensored")
+INFERWAY_VISION_MODEL = os.getenv("INFERWAY_VISION_MODEL", "qwen/qwen4-35b-a3b-uncensored")
+if AI_PROVIDER == "auto":
+    AI_PROVIDER = "inferway" if INFERWAY_API_KEY else "ollama"
+if AI_PROVIDER not in {"ollama", "inferway"}:
+    AI_PROVIDER = "ollama"
+
+CHAT_MODEL = INFERWAY_MODEL if AI_PROVIDER == "inferway" else OLLAMA_MODEL
+VISION_MODEL = INFERWAY_VISION_MODEL if AI_PROVIDER == "inferway" else OLLAMA_VISION_MODEL
+
 # Fish Audio Config
 FISH_API_KEY = os.getenv("FISH_API_KEY", "")
 FISH_VOICE_ID = os.getenv("FISH_VOICE_ID", "")

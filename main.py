@@ -68,6 +68,9 @@ class GreatSageApp:
         self._answer_panel_queue = queue.Queue()
         self._answer_panel_lock = threading.Lock()
         self._answer_panel_thread = None
+        self._visual_gallery_lock = threading.Lock()
+        self._visual_gallery_generation = 0
+        self._visual_gallery_items = []
         overlay.ui_command_handler = self.handle_ui_command
 
         # Pending clarification state
@@ -98,14 +101,46 @@ class GreatSageApp:
             root.mainloop()
         threading.Thread(target=run_window, daemon=True).start()
 
-    def show_answer_panel(self, answer):
+    def show_answer_panel(self, answer, *, allow_retake=False):
         """Show a selectable, copyable answer card beside the centered Sage core."""
-        self._answer_panel_queue.put(str(answer))
+        self._answer_panel_queue.put((str(answer), bool(allow_retake)))
         with self._answer_panel_lock:
             if self._answer_panel_thread and self._answer_panel_thread.is_alive():
                 return
             self._answer_panel_thread = threading.Thread(target=self._run_answer_panel, daemon=True)
             self._answer_panel_thread.start()
+
+    def _clear_related_visuals(self):
+        with self._visual_gallery_lock:
+            self._visual_gallery_generation += 1
+            generation = self._visual_gallery_generation
+            self._visual_gallery_items = []
+        overlay.set_related_visuals([])
+        return generation
+
+    def _publish_related_visuals(self, items, generation):
+        with self._visual_gallery_lock:
+            if generation != self._visual_gallery_generation:
+                return
+            self._visual_gallery_items = list(items)
+        overlay.set_related_visuals(items)
+        overlay.show()
+        timer = threading.Timer(45, self._expire_related_visuals, args=(generation,))
+        timer.daemon = True
+        timer.start()
+
+    def _expire_related_visuals(self, generation):
+        with self._visual_gallery_lock:
+            if generation != self._visual_gallery_generation or not self._visual_gallery_items:
+                return
+            if self.is_listening:
+                timer = threading.Timer(5, self._expire_related_visuals, args=(generation,))
+                timer.daemon = True
+                timer.start()
+                return
+            self._visual_gallery_items = []
+        overlay.set_related_visuals([])
+        overlay.hide()
 
     def _run_answer_panel(self):
         import tkinter as tk
@@ -113,7 +148,7 @@ class GreatSageApp:
         import pyautogui
 
         screen_w, screen_h = pyautogui.size()
-        panel_w = min(440, max(300, screen_w // 3))
+        panel_w = min(440, max(360, screen_w // 3))
         panel_h = min(520, max(360, screen_h - 80))
         panel_x = max(8, screen_w // 2 - 200 - panel_w - 28)
         panel_y = max(20, (screen_h - panel_h) // 2)
@@ -121,27 +156,67 @@ class GreatSageApp:
         root = tk.Tk()
         root.title("Great Sage — Answer")
         root.geometry(f"{panel_w}x{panel_h}+{panel_x}+{panel_y}")
-        root.minsize(280, 320)
+        root.minsize(360, 340)
         root.configure(bg="#0b1020")
         root.attributes("-topmost", True)
+        try:
+            root.attributes("-alpha", 0.94)
+        except tk.TclError:
+            pass
+
+        style = ttk.Style(root)
+        try:
+            style.theme_use("clam")
+        except tk.TclError:
+            pass
+        style.configure(
+            "Glass.TButton", background="#263650", foreground="#eef4ff",
+            borderwidth=1, padding=(12, 8), font=("Segoe UI", 9, "bold"),
+        )
+        style.map("Glass.TButton", background=[("active", "#344967")])
 
         title = tk.Label(
             root, text="GREAT SAGE  ·  ANSWER", anchor="w",
-            bg="#11182a", fg="#91f2df", font=("Segoe UI", 10, "bold"), padx=16, pady=14,
+            bg="#1b2940", fg="#a6f3e4", font=("Segoe UI", 10, "bold"), padx=16, pady=14,
         )
         title.pack(fill="x")
+
+        actions = tk.Frame(root, bg="#142137", highlightbackground="#526987", highlightthickness=1)
+        actions.pack(fill="x", padx=10, pady=(10, 4))
+
+        def retake_screen():
+            root.withdraw()
+
+            def wait_for_session_release():
+                if self.is_listening:
+                    root.after(120, wait_for_session_release)
+                else:
+                    self.trigger_screen_assist()
+
+            root.after(120, wait_for_session_release)
+
+        retake_button = ttk.Button(
+            actions, text="SELECT ANOTHER SCREEN AREA", command=retake_screen, style="Glass.TButton",
+        )
+        buttons = ttk.Frame(actions, padding=(8, 6, 8, 8))
+        buttons.pack(fill="x")
+        retake_button.pack_forget()
+
+        text_frame = tk.Frame(root, bg="#18263b", highlightbackground="#40536d", highlightthickness=1)
+        text_frame.pack(fill="both", expand=True, padx=10, pady=(4, 6))
         answer_box = tk.Text(
-            root, wrap="word", padx=16, pady=14, bd=0,
-            bg="#0f1524", fg="#eef2ff", insertbackground="#eef2ff",
+            text_frame, wrap="word", padx=16, pady=14, bd=0,
+            bg="#18263b", fg="#eef2ff", insertbackground="#eef2ff",
             font=("Segoe UI", 11), spacing1=2, spacing3=5,
         )
-        answer_box.pack(fill="both", expand=True, padx=10, pady=(10, 6))
+        scrollbar = ttk.Scrollbar(text_frame, orient="vertical", command=answer_box.yview)
+        answer_box.configure(yscrollcommand=scrollbar.set)
+        answer_box.pack(side="left", fill="both", expand=True)
+        scrollbar.pack(side="right", fill="y")
 
         status = tk.StringVar(value="Select text or copy the full answer.")
-        tk.Label(root, textvariable=status, anchor="w", bg="#0b1020", fg="#9aa6bd",
-                 font=("Segoe UI", 9), padx=12).pack(fill="x", pady=(0, 8))
-        buttons = ttk.Frame(root, padding=(10, 0, 10, 12))
-        buttons.pack(fill="x")
+        tk.Label(root, textvariable=status, anchor="w", bg="#132036", fg="#b8c7dc",
+                 font=("Segoe UI", 9), padx=12, pady=7).pack(side="bottom", fill="x")
 
         def copy_answer():
             text = answer_box.get("1.0", "end-1c")
@@ -151,17 +226,21 @@ class GreatSageApp:
             status.set("Copied to clipboard.")
             root.after(1800, lambda: status.set("Select text or copy the full answer."))
 
-        ttk.Button(buttons, text="COPY ANSWER", command=copy_answer).pack(side="left")
-        ttk.Button(buttons, text="CLOSE", command=root.withdraw).pack(side="right")
+        ttk.Button(buttons, text="COPY ANSWER", command=copy_answer, style="Glass.TButton").pack(side="left")
+        ttk.Button(buttons, text="CLOSE", command=root.withdraw, style="Glass.TButton").pack(side="right")
         root.protocol("WM_DELETE_WINDOW", root.withdraw)
 
         def receive_updates():
             try:
                 while True:
-                    answer = self._answer_panel_queue.get_nowait()
+                    answer, allow_retake = self._answer_panel_queue.get_nowait()
                     answer_box.delete("1.0", "end")
                     answer_box.insert("1.0", answer)
                     status.set("Select text or copy the full answer.")
+                    if allow_retake:
+                        retake_button.pack(fill="x", padx=8, pady=(8, 0))
+                    else:
+                        retake_button.pack_forget()
                     root.deiconify()
                     root.lift()
             except queue.Empty:
@@ -172,34 +251,41 @@ class GreatSageApp:
         root.mainloop()
 
     def ask_screen_answer_style(self):
-        preference = ""
-        for attempt in range(2):
-            overlay.set_mode("listening")
-            prompt = (
-                "Bunseki, choose how I should explain this: say 'simple' or 'detailed'."
-                if attempt == 0 else
-                "I didn't catch that. Please say 'simple' or 'detailed'."
-            )
-            overlay.set_caption(prompt)
-            logger.info("Listening for simple/detailed preference, attempt %s of 2.", attempt + 1)
-            # Keep the listening prompt open long enough for the user to react;
-            # the longer silence tail also avoids clipping short answers like "simple".
-            heard = stt.record_and_transcribe(
-                max_duration=15,
-                initial_silence_timeout=12,
-                silence_stop_seconds=2.5,
-            ) or ""
-            normalized = heard.lower().strip()
-            logger.info("Screen answer style input %s: %s", attempt + 1, heard or "<no speech>")
-            if "detailed" in normalized or "step by step" in normalized or "thorough" in normalized:
-                preference = "detailed"
-                break
-            if "simple" in normalized or "brief" in normalized:
-                preference = "simple"
-                break
+        preference = {"value": "simple"}
+        selected = threading.Event()
+        overlay.set_mode("listening")
+        overlay.set_caption("Select Simple or Detailed to continue.")
+
+        def build_choice(root, tk, ttk):
+            root.geometry("400x190")
+            root.configure(bg="#0b1020")
+            root.attributes("-topmost", True)
+            tk.Label(
+                root, text="HOW SHOULD I EXPLAIN THIS?", bg="#0b1020", fg="#91f2df",
+                font=("Segoe UI", 11, "bold"),
+            ).pack(pady=(24, 8))
+            tk.Label(
+                root, text="Choose an answer style to continue.", bg="#0b1020", fg="#eef2ff",
+                font=("Segoe UI", 10),
+            ).pack(pady=(0, 18))
+            buttons = ttk.Frame(root, padding=8)
+            buttons.pack()
+
+            def choose(value):
+                preference["value"] = value
+                selected.set()
+                root.destroy()
+
+            ttk.Button(buttons, text="SIMPLE", command=lambda: choose("simple")).pack(side="left", padx=8)
+            ttk.Button(buttons, text="DETAILED", command=lambda: choose("detailed")).pack(side="left", padx=8)
+            root.protocol("WM_DELETE_WINDOW", lambda: choose("simple"))
+
+        logger.info("Waiting for user to select simple or detailed explanation.")
+        self._launch_tray_window("Great Sage — Answer Style", build_choice)
+        selected.wait()
         overlay.set_mode("thinking")
         overlay.set_caption("Analyzing the selected area...")
-        preference = preference or "simple"
+        preference = preference["value"]
         logger.info("Selected screen answer style: %s", preference)
         return preference
 
@@ -246,6 +332,8 @@ class GreatSageApp:
 
     def handle_failure(self, error_msg: str, speak: bool = True):
         """Consistent failure feedback: visual glitch + spoken Japanese response."""
+        if not error_msg.strip().lower().startswith(("notice.", "notice:", "answer.", "confirmed.", "report.")):
+            error_msg = f"Notice. {error_msg}"
         logger.info(f"Handling failure: {error_msg}")
         overlay.show()
         time.sleep(0.1)
@@ -274,7 +362,7 @@ class GreatSageApp:
             from translate import to_great_sage_japanese
             from tts import synthesize_great_sage_voice
             
-            failure_text = "I was unable to complete that action."
+            failure_text = error_msg
             japanese_text = to_great_sage_japanese(failure_text)
             audio_path = synthesize_great_sage_voice(japanese_text)
             
@@ -369,6 +457,7 @@ class GreatSageApp:
     def listen_loop(self, forced_screen_assist=False):
         """The core pipeline: STT -> Brain -> Action -> Feedback."""
         start_total = time.time()
+        self._clear_related_visuals()
         overlay.show() # Core should appear when we start listening
         overlay.set_mode('thinking' if forced_screen_assist else 'listening')
         overlay.set_caption("Preparing screen selection..." if forced_screen_assist else "Listening...")
@@ -431,7 +520,7 @@ class GreatSageApp:
                     elif clean_text in no_words:
                         self.pending_candidates = None
                         self.pending_timestamp = 0
-                        result = {"type": "answer", "text": "Koku, understood. I won't open it. What did you mean to open?"}
+                        result = {"type": "answer", "text": "Understood. I won't open it. What did you mean to open?"}
                     else:
                         match = process.extractOne(clean_text, self.pending_candidates, scorer=fuzz.WRatio)
                         if match and match[1] >= 65:
@@ -455,7 +544,8 @@ class GreatSageApp:
             else:
                 from screen_assist import (
                     is_screen_request, wants_fill, capture_screen_region,
-                    answer_from_screen, ScreenCaptureCancelled, ScreenAssistError,
+                    answer_from_screen, solve_clear_arithmetic_capture,
+                    ScreenCaptureCancelled, ScreenAssistError,
                 )
                 overlay.set_mode('thinking')
                 overlay.set_caption("Thinking...")
@@ -463,24 +553,39 @@ class GreatSageApp:
                     # Hide the core, let the user crop only the relevant problem, then ask for answer depth.
                     overlay.hide()
                     time.sleep(0.5)
+                    gallery_generation = self._clear_related_visuals()
                     try:
                         fill_request = wants_fill(text)
                         capture = capture_screen_region()
                         overlay.show()
-                        answer_style = "simple" if fill_request else self.ask_screen_answer_style()
-                        screen_answer = answer_from_screen(
-                            text, fill=fill_request, capture=capture, answer_style=answer_style,
-                        )
-                        result = {"type": "answer", "text": screen_answer, "show_answer_panel": True}
+                        screen_answer = None if fill_request else solve_clear_arithmetic_capture(capture)
+                        fast_math_answer = screen_answer is not None
+                        if screen_answer:
+                            logger.info("Solved a clear arithmetic expression locally without starting Ollama vision")
+                            overlay.set_caption("I recognized the arithmetic and solved it locally.")
+                        else:
+                            answer_style = "simple" if fill_request else self.ask_screen_answer_style()
+                            screen_answer = answer_from_screen(
+                                text, fill=fill_request, capture=capture, answer_style=answer_style,
+                                on_status=overlay.set_caption,
+                                on_related_visuals=lambda items: self._publish_related_visuals(items, gallery_generation),
+                            )
+                        result = {
+                            "type": "answer", "text": screen_answer, "show_answer_panel": True,
+                            "suppress_voice": fast_math_answer, "screen_assist": True,
+                        }
                     except ScreenCaptureCancelled:
-                        result = {"type": "answer", "text": "Bunseki, screen selection cancelled."}
+                        result = {"type": "answer", "text": "Notice. Screen selection cancelled."}
                     except Exception as exc:
                         logger.exception("On-screen study assistance failed")
                         if isinstance(exc, ScreenAssistError):
                             message = str(exc)
                         else:
-                            message = "Bunseki, I couldn't read the current screen. Please try again."
-                        result = {"type": "answer", "text": message}
+                            message = "Notice. I couldn't read the current screen. Please try again."
+                        result = {
+                            "type": "answer", "text": message, "show_answer_panel": True,
+                            "suppress_voice": True, "screen_assist": True,
+                        }
                     finally:
                         overlay.show()
                     overlay.set_mode('thinking')
@@ -568,9 +673,9 @@ class GreatSageApp:
 
                         # Speak clarification question
                         if len(candidates) == 1:
-                            question_text = f"Bunseki, did you mean to open {candidates[0]}? Say yes to confirm or no to cancel."
+                            question_text = f"Notice. Did you mean to open {candidates[0]}? Say yes to confirm or no to cancel."
                         else:
-                            question_text = f"Bunseki, I found several possible apps: {', '.join(candidates[:3])}. Say the one you meant, or say no to cancel."
+                            question_text = f"Notice. I found several possible apps: {', '.join(candidates[:3])}. Say the one you meant, or say no to cancel."
 
                         try:
                             from translate import to_great_sage_japanese
@@ -639,6 +744,8 @@ class GreatSageApp:
 
                     voice_file = intent_cfg.get('audio_file')
                     caption = intent_cfg.get('caption', "")
+                    if caption:
+                        caption = f"Confirmed. {caption}"
 
                     try:
                         overlay.trigger_success()
@@ -682,16 +789,34 @@ class GreatSageApp:
 
             elif result.get("type") == "answer":
                 answer_text = result.get("text", "")
-                overlay.record_conversation("Sage", answer_text)
                 long_answer = len(answer_text) >= 280
+                legacy = answer_text.lstrip()
+                for old_prefix in ("Bunseki,", "Bunseki.", "Koku,", "Koku.", "Kai,", "Kai."):
+                    if legacy.casefold().startswith(old_prefix.casefold()):
+                        remainder = legacy[len(old_prefix):].lstrip()
+                        if old_prefix.lower().startswith("bunseki"):
+                            replacement = "" if long_answer else (
+                                "Report. " if result.get("screen_assist") else "Answer. "
+                            )
+                        elif old_prefix.lower().startswith("kai"):
+                            replacement = "Answer. "
+                        else:
+                            replacement = ""
+                        answer_text = replacement + remainder
+                        break
+                overlay.record_conversation("Sage", answer_text)
                 if result.get("show_answer_panel") or long_answer:
-                    self.show_answer_panel(answer_text)
+                    self.show_answer_panel(answer_text, allow_retake=result.get("screen_assist", False))
                 spoken_text = (
-                    "Bunseki, here's your answer. I've placed it in the panel to my left."
+                    "Report. The answer is ready in the panel to my left."
                     if long_answer else answer_text
                 )
                 overlay.set_mode('speaking')
                 overlay.set_caption(spoken_text)
+
+                if result.get("suppress_voice"):
+                    logger.info("Skipping translation and voice for a fast local answer or screen error")
+                    return
 
                 # Defensive re-confirmation that we are still in thinking mode
                 # during translation and synthesis stages.
@@ -767,7 +892,12 @@ class GreatSageApp:
         time.sleep(0.2 if self.stop_requested.is_set() else 2)
         overlay.set_mode('standby')
         overlay.set_caption("")
-        overlay.hide()
+        with self._visual_gallery_lock:
+            keep_gallery_visible = bool(self._visual_gallery_items)
+        if keep_gallery_visible:
+            overlay.show()
+        else:
+            overlay.hide()
         if release:
             with self._listen_lock:
                 self.is_listening = False

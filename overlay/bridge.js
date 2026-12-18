@@ -101,11 +101,52 @@ window.setCaption = function(text) {
     return;
   }
   trans.textContent = text;
-  const match = String(text).match(/^(Koku|Kai|Bunseki),/i);
+  const match = String(text).match(/^(Notice|Answer|Confirmed|Report)[.,]/i);
   trans.dataset.tag = match ? match[1].toUpperCase() : (text ? 'GREAT SAGE' : '');
   if (window.chrome && window.chrome.webview) {
     window.chrome.webview.postMessage("CAPTION_TRACE:JS_DOM_UPDATED:" + String(trans.textContent));
   }
+};
+
+window.setRelatedVisuals = function(items) {
+  const gallery = document.getElementById('related-visuals');
+  if (!gallery) return;
+  gallery.replaceChildren();
+  if (!Array.isArray(items) || !items.length) {
+    gallery.classList.remove('visible');
+    return;
+  }
+
+  const heading = document.createElement('div');
+  heading.id = 'related-visuals-title';
+  heading.textContent = 'POSSIBLE VISUAL MATCHES';
+  gallery.appendChild(heading);
+
+  items.slice(0, 3).forEach(item => {
+    if (!item || !String(item.image_url || '').startsWith('https://upload.wikimedia.org/')) return;
+    const card = document.createElement('div');
+    card.className = 'related-visual-card';
+    const image = document.createElement('img');
+    image.src = item.image_url;
+    image.alt = item.label || 'Related example';
+    image.loading = 'lazy';
+    image.referrerPolicy = 'no-referrer';
+    image.onerror = () => card.remove();
+    const label = document.createElement('div');
+    label.className = 'related-visual-label';
+    label.textContent = item.label || 'Possible match';
+    const credit = document.createElement('div');
+    credit.className = 'related-visual-credit';
+    credit.textContent = `${item.source || 'Wikimedia Commons'} · ${item.license || 'See source license'}`;
+    credit.title = item.source_url || '';
+    const artist = document.createElement('div');
+    artist.className = 'related-visual-credit';
+    artist.textContent = `By ${item.artist || 'Commons contributor'}`;
+    artist.title = artist.textContent;
+    card.append(image, label, credit, artist);
+    gallery.appendChild(card);
+  });
+  gallery.classList.toggle('visible', gallery.querySelectorAll('.related-visual-card').length > 0);
 };
 
 window.playVoiceLine = function(url, audioId) {
