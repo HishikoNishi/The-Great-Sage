@@ -233,15 +233,22 @@ class WpfOverlayAdapter:
     def set_related_visuals(self, items: list):
         """Render attributed image suggestions around the visual core."""
         safe_items = []
-        for item in items[:3] if isinstance(items, list) else []:
+        for item in items[:5] if isinstance(items, list) else []:
             if not isinstance(item, dict):
                 continue
             image_url = str(item.get("image_url", ""))
-            if not image_url.startswith("https://upload.wikimedia.org/"):
+            if not (
+                image_url.startswith("https://upload.wikimedia.org/")
+                or image_url.startswith("https://commons.wikimedia.org/wiki/Special:FilePath/")
+            ):
                 continue
             safe_items.append({
-                key: str(item.get(key, ""))[:180]
-                for key in ("label", "image_url", "source_url", "source", "license", "artist")
+                "label": str(item.get("label", ""))[:80],
+                "image_url": image_url[:2000],
+                "source_url": str(item.get("source_url", ""))[:1000],
+                "source": str(item.get("source", ""))[:80],
+                "license": str(item.get("license", ""))[:120],
+                "artist": str(item.get("artist", ""))[:160],
             })
         if safe_items:
             logger.info("[VISUAL_TRACE] Sending %s related images to the core overlay", len(safe_items))

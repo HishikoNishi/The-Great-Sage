@@ -71,6 +71,7 @@ class GreatSageApp:
         self._visual_gallery_lock = threading.Lock()
         self._visual_gallery_generation = 0
         self._visual_gallery_items = []
+        self._visual_gallery_pending = False
         overlay.ui_command_handler = self.handle_ui_command
 
         # Pending clarification state
@@ -87,6 +88,7 @@ class GreatSageApp:
             on_settings=self.open_settings_window,
             on_history=self.open_history_window,
             on_screen_assist=self.trigger_screen_assist,
+            on_hide_visual_gallery=self.hide_visual_gallery,
         )
 
     def _launch_tray_window(self, title, build):
@@ -115,23 +117,49 @@ class GreatSageApp:
             self._visual_gallery_generation += 1
             generation = self._visual_gallery_generation
             self._visual_gallery_items = []
+            self._visual_gallery_pending = False
         overlay.set_related_visuals([])
         return generation
+
+    def _mark_visual_gallery_pending(self, generation):
+        with self._visual_gallery_lock:
+            if generation != self._visual_gallery_generation:
+                return
+            self._visual_gallery_pending = True
+        timer = threading.Timer(120, self._expire_related_visuals, args=(generation,))
+        timer.daemon = True
+        timer.start()
+
+    def _visual_gallery_should_keep_core(self):
+        with self._visual_gallery_lock:
+            return self._visual_gallery_pending or bool(self._visual_gallery_items)
+
+    def hide_visual_gallery(self):
+        with self._visual_gallery_lock:
+            has_gallery = self._visual_gallery_pending or bool(self._visual_gallery_items)
+        if not has_gallery:
+            return
+        self._clear_related_visuals()
+        overlay.hide()
 
     def _publish_related_visuals(self, items, generation):
         with self._visual_gallery_lock:
             if generation != self._visual_gallery_generation:
                 return
             self._visual_gallery_items = list(items)
+            self._visual_gallery_pending = False
+        if not items:
+            logger.info("No related visuals found; normal core hide timing resumes")
+            return
         overlay.set_related_visuals(items)
         overlay.show()
-        timer = threading.Timer(45, self._expire_related_visuals, args=(generation,))
+        timer = threading.Timer(120, self._expire_related_visuals, args=(generation,))
         timer.daemon = True
         timer.start()
 
     def _expire_related_visuals(self, generation):
         with self._visual_gallery_lock:
-            if generation != self._visual_gallery_generation or not self._visual_gallery_items:
+            if generation != self._visual_gallery_generation:
                 return
             if self.is_listening:
                 timer = threading.Timer(5, self._expire_related_visuals, args=(generation,))
@@ -139,6 +167,7 @@ class GreatSageApp:
                 timer.start()
                 return
             self._visual_gallery_items = []
+            self._visual_gallery_pending = False
         overlay.set_related_visuals([])
         overlay.hide()
 
@@ -433,6 +462,8 @@ class GreatSageApp:
             self.stop_requested.set()
             overlay.stop_voice()
             overlay.set_caption("Stopped.")
+        elif command == "CLOSE_VISUAL_GALLERY":
+            self.hide_visual_gallery()
 
     def wait_for_audio(self, event, timeout=30):
         deadline = time.monotonic() + timeout
@@ -565,6 +596,7 @@ class GreatSageApp:
                             overlay.set_caption("I recognized the arithmetic and solved it locally.")
                         else:
                             answer_style = "simple" if fill_request else self.ask_screen_answer_style()
+                            self._mark_visual_gallery_pending(gallery_generation)
                             screen_answer = answer_from_screen(
                                 text, fill=fill_request, capture=capture, answer_style=answer_style,
                                 on_status=overlay.set_caption,
@@ -865,13 +897,15 @@ class GreatSageApp:
 
                     if not completed:
                         logger.error("Audio playback timeout or error reported by overlay.")
-                        overlay.hide()
+                        if not self._visual_gallery_should_keep_core():
+                            overlay.hide()
                         overlay.clear_audio_event(str(current_gen_id))
                         # Trigger failure feedback for the user
                         self.handle_failure("I couldn't finish speaking.")
                     else:
                         overlay.clear_audio_event(str(current_gen_id))
-                        overlay.hide()
+                        if not self._visual_gallery_should_keep_core():
+                            overlay.hide()
 
                 except Exception as e:
                     logger.error(f"Dynamic voice pipeline failed: {e}")
@@ -893,7 +927,7 @@ class GreatSageApp:
         overlay.set_mode('standby')
         overlay.set_caption("")
         with self._visual_gallery_lock:
-            keep_gallery_visible = bool(self._visual_gallery_items)
+            keep_gallery_visible = self._visual_gallery_pending or bool(self._visual_gallery_items)
         if keep_gallery_visible:
             overlay.show()
         else:
@@ -923,7 +957,8 @@ class GreatSageApp:
         # Start the hotkey listener and block
         def run_listener():
             with keyboard.GlobalHotKeys({
-                hotkey_string: self.trigger_listen
+                hotkey_string: self.trigger_listen,
+                "<esc>": self.hide_visual_gallery,
             }) as h:
                 h.join()
 

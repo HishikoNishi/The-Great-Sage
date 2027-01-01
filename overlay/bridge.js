@@ -17,6 +17,16 @@ window.requestAssistantControl = function(command) {
   if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage(`UI:${command}`);
 };
 
+window.dismissVisualGallery = function() {
+  const gallery = document.getElementById('related-visuals');
+  if (gallery) {
+    gallery.replaceChildren();
+    gallery.classList.remove('visible');
+  }
+  window.setVisibility(false);
+  window.requestAssistantControl('CLOSE_VISUAL_GALLERY');
+};
+
 window.recordConversation = function(role, text) {
   const rows = JSON.parse(localStorage.getItem('sage-history') || '[]');
   rows.push({role, text: String(text).slice(0, 500), at: Date.now()});
@@ -122,12 +132,29 @@ window.setRelatedVisuals = function(items) {
   heading.textContent = 'POSSIBLE VISUAL MATCHES';
   gallery.appendChild(heading);
 
-  items.slice(0, 3).forEach(item => {
-    if (!item || !String(item.image_url || '').startsWith('https://upload.wikimedia.org/')) return;
+  const close = document.createElement('button');
+  close.id = 'related-visuals-close';
+  close.type = 'button';
+  close.setAttribute('aria-label', 'Hide related images');
+  close.title = 'Hide images';
+  close.textContent = '×';
+  close.addEventListener('click', event => {
+    event.preventDefault();
+    event.stopPropagation();
+    window.dismissVisualGallery();
+  });
+  gallery.appendChild(close);
+
+  items.slice(0, 5).forEach((item, index) => {
+    const imageUrl = String(item && item.image_url || '');
+    if (!(
+      imageUrl.startsWith('https://upload.wikimedia.org/') ||
+      imageUrl.startsWith('https://commons.wikimedia.org/wiki/Special:FilePath/')
+    )) return;
     const card = document.createElement('div');
-    card.className = 'related-visual-card';
+    card.className = `related-visual-card related-visual-card-${index + 1}`;
     const image = document.createElement('img');
-    image.src = item.image_url;
+    image.src = imageUrl;
     image.alt = item.label || 'Related example';
     image.loading = 'lazy';
     image.referrerPolicy = 'no-referrer';
@@ -148,6 +175,13 @@ window.setRelatedVisuals = function(items) {
   });
   gallery.classList.toggle('visible', gallery.querySelectorAll('.related-visual-card').length > 0);
 };
+
+document.addEventListener('keydown', event => {
+  const gallery = document.getElementById('related-visuals');
+  if (event.key === 'Escape' && gallery && gallery.classList.contains('visible')) {
+    window.dismissVisualGallery();
+  }
+});
 
 window.playVoiceLine = function(url, audioId) {
   const audio = document.getElementById('sage-audio');

@@ -18,6 +18,7 @@ class TrayManager:
         on_settings: Callable | None = None,
         on_history: Callable | None = None,
         on_screen_assist: Callable | None = None,
+        on_hide_visual_gallery: Callable | None = None,
     ):
         self.on_listen = on_listen
         self.on_pause = on_pause
@@ -26,6 +27,7 @@ class TrayManager:
         self.on_settings = on_settings
         self.on_history = on_history
         self.on_screen_assist = on_screen_assist
+        self.on_hide_visual_gallery = on_hide_visual_gallery
         self.icon = None
         self.running = False
 
@@ -42,6 +44,7 @@ class TrayManager:
         menu = pystray.Menu(
             pystray.MenuItem("Listen now", self._on_listen_clicked, default=True),
             pystray.MenuItem("Solve selected screen area", self._on_screen_assist_clicked),
+            pystray.MenuItem("Hide related images / core", self._on_hide_visual_gallery_clicked),
             pystray.MenuItem("Pause / Resume", self._on_pause_clicked),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("Settings", self._on_settings_clicked),
@@ -70,6 +73,10 @@ class TrayManager:
     def _on_screen_assist_clicked(self, icon, item):
         if self.on_screen_assist:
             self._menu_action(self.on_screen_assist)
+
+    def _on_hide_visual_gallery_clicked(self, icon, item):
+        if self.on_hide_visual_gallery:
+            self._menu_action(self.on_hide_visual_gallery)
 
     def _on_pause_clicked(self, icon, item):
         self._menu_action(self.on_pause)

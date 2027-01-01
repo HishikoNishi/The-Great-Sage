@@ -9,6 +9,7 @@ import threading
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from functools import lru_cache
+from urllib.parse import quote
 
 import pyautogui
 import requests
@@ -24,30 +25,92 @@ VISION_FALLBACK_MODELS = (
 )
 _preferred_vision_model = VISION_MODEL
 _related_image_pool = ThreadPoolExecutor(max_workers=3, thread_name_prefix="sage-image-search")
+_COMMONS_DOG_CATEGORIES = {
+    "beagle": "Beagle (dog)",
+    "pug": "Pug",
+    "golden retriever": "Golden retriever",
+    "labrador retriever": "Labrador Retriever",
+    "german shepherd": "German Shepherd",
+    "french bulldog": "French Bulldog",
+    "border collie": "Border Collie",
+    "australian shepherd": "Australian Shepherd",
+    "cavalier king charles spaniel": "Cavalier King Charles Spaniel",
+    "siberian husky": "Siberian Husky",
+    "shiba inu": "Shiba Inu",
+    "corgi": "Welsh Corgi",
+    "dachshund": "Dachshund",
+    "rottweiler": "Rottweiler",
+    "chihuahua": "Chihuahua",
+    "dalmatian": "Dalmatian",
+}
 
 
 @lru_cache(maxsize=48)
 def _commons_image_for_query(query: str) -> dict | None:
     """Find one reusable Wikimedia Commons thumbnail and its attribution metadata."""
+    headers = {
+        "User-Agent": "GreatSage/1.0 (visual reference images; Python requests)",
+        "Accept": "application/json",
+    }
     try:
-        response = requests.get(
-            "https://commons.wikimedia.org/w/api.php",
+        api = "https://commons.wikimedia.org/w/api.php"
+        # The ordinary list=search endpoint is more tolerant of natural-language
+        # breed queries than filetype-prefixed generator searches.
+        search_response = requests.get(
+            api,
             params={
-                "action": "query", "generator": "search", "gsrsearch": f"filetype:bitmap {query}",
-                "gsrnamespace": 6, "gsrlimit": 5, "prop": "imageinfo",
-                "iiprop": "url|extmetadata", "iiurlwidth": 320,
-                "iiextmetadatalanguage": "en", "format": "json",
+                "action": "query", "list": "search", "srsearch": query,
+                "srnamespace": 6, "srlimit": 5, "format": "json",
             },
-            headers={"User-Agent": "GreatSage/1.0 (visual reference images; Python requests)"},
+            headers=headers,
             timeout=(3, 8),
         )
-        response.raise_for_status()
-        pages = response.json().get("query", {}).get("pages", {})
-        for page in pages.values():
-            image = (page.get("imageinfo") or [{}])[0]
-            thumb = str(image.get("thumburl", ""))
-            if not thumb.startswith("https://upload.wikimedia.org/"):
+        search_response.raise_for_status()
+        search_data = search_response.json()
+        hits = [
+            item for item in search_data.get("query", {}).get("search", [])
+            if isinstance(item, dict) and item.get("title")
+        ]
+        if not hits:
+            logger.info("Commons search found no file titles for query %r", query[:80])
+            return None
+        titles = [str(item["title"]) for item in hits]
+        page_ids = [str(item["pageid"]) for item in hits if item.get("pageid")]
+
+        image_response = requests.get(
+            api,
+            params={
+                "action": "query", "prop": "imageinfo",
+                "pageids": "|".join(page_ids) if page_ids else "|".join(titles),
+                "iiprop": "url|extmetadata", "iiurlwidth": 640,
+                "iiextmetadatalanguage": "en",
+                "iiextmetadatafilter": "LicenseShortName|Artist|Credit|LicenseUrl",
+                "format": "json",
+            },
+            headers=headers,
+            timeout=(3, 8),
+        )
+        image_response.raise_for_status()
+        image_data = image_response.json()
+        pages = image_data.get("query", {}).get("pages", {})
+        page_items = pages.values() if isinstance(pages, dict) else pages
+        for page in page_items:
+            if not isinstance(page, dict):
                 continue
+            title = str(page.get("title", ""))
+            image = (page.get("imageinfo") or [{}])[0]
+            # url is a usable fallback for originals for which Commons did not
+            # produce the requested thumburl field.
+            thumb = str(image.get("thumburl") or image.get("url") or "")
+            if thumb.startswith("//"):
+                thumb = "https:" + thumb
+            if not thumb.startswith("https://upload.wikimedia.org/"):
+                # Commons' file redirect can supply a thumbnail even when
+                # imageinfo omitted thumburl/url in its response.
+                filename = title.partition(":")[2] if title.lower().startswith("file:") else ""
+                if not filename:
+                    continue
+                thumb = "https://commons.wikimedia.org/wiki/Special:FilePath/" + quote(filename) + "?width=640"
             metadata = image.get("extmetadata", {})
 
             def plain_metadata(key, fallback=""):
@@ -55,24 +118,86 @@ def _commons_image_for_query(query: str) -> dict | None:
                 value = re.sub(r"<[^>]*>", " ", str(value))
                 return " ".join(html.unescape(value).split())[:120]
 
-            license_name = plain_metadata("LicenseShortName", "License details")
-            artist = plain_metadata("Artist", "Wikimedia Commons contributor")
             return {
                 "image_url": thumb,
-                "source_url": str(image.get("descriptionurl", "https://commons.wikimedia.org/")),
+                "source_url": str(image.get("descriptionurl") or (
+                    "https://commons.wikimedia.org/wiki/" + quote(title.replace(" ", "_"))
+                )),
                 "source": "Wikimedia Commons",
-                "license": license_name,
-                "artist": artist,
+                "license": plain_metadata("LicenseShortName", "See source license"),
+                "artist": plain_metadata("Artist", "Wikimedia Commons contributor"),
             }
+        logger.info("Commons returned %s titles but no usable image URLs for %r", len(titles), query[:80])
     except (requests.RequestException, ValueError, AttributeError, TypeError) as exc:
         logger.info("Wikimedia Commons lookup failed for a visual suggestion: %s", exc)
     return None
 
 
+def _commons_images_for_category(category: str, limit: int = 3) -> list[dict]:
+    """Return several real photo candidates from a subject-specific Commons category."""
+    headers = {"User-Agent": "GreatSage/1.0 (visual reference images; Python requests)", "Accept": "application/json"}
+    api = "https://commons.wikimedia.org/w/api.php"
+    try:
+        members_response = requests.get(api, params={
+            "action": "query", "list": "categorymembers", "cmtitle": f"Category:{category}",
+            "cmtype": "file", "cmlimit": 50, "format": "json",
+        }, headers=headers, timeout=(3, 8))
+        members_response.raise_for_status()
+        members = members_response.json().get("query", {}).get("categorymembers", [])
+        exclusions = re.compile(r"painting|illustration|drawing|artwork|sculpture|statue|logo|plush|toy", re.I)
+        members = [m for m in members if isinstance(m, dict) and m.get("pageid")
+                   and not exclusions.search(str(m.get("title", "")))]
+        logger.info("Commons category %s returned %s candidate files", category, len(members))
+        if not members:
+            return []
+        response = requests.get(api, params={
+            "action": "query", "prop": "imageinfo", "pageids": "|".join(str(m["pageid"]) for m in members),
+            "iiprop": "url|mime|extmetadata", "iiurlwidth": 640, "iiextmetadatalanguage": "en",
+            "iiextmetadatafilter": "LicenseShortName|Artist|Credit|LicenseUrl", "format": "json",
+        }, headers=headers, timeout=(3, 8))
+        response.raise_for_status()
+        pages = response.json().get("query", {}).get("pages", {})
+        pages = pages.values() if isinstance(pages, dict) else pages
+        results = []
+        for page in pages:
+            if not isinstance(page, dict):
+                continue
+            title = str(page.get("title", ""))
+            if exclusions.search(title):
+                continue
+            info = (page.get("imageinfo") or [{}])[0]
+            if not str(info.get("mime", "")).startswith("image/"):
+                continue
+            thumb = str(info.get("thumburl") or info.get("url") or "")
+            if not thumb.startswith("https://upload.wikimedia.org/"):
+                continue
+            metadata = info.get("extmetadata", {})
+            def plain(key, fallback):
+                value = metadata.get(key, {}).get("value", fallback)
+                return " ".join(html.unescape(re.sub(r"<[^>]*>", " ", str(value))).split())[:120]
+            results.append({
+                "image_url": thumb,
+                "source_url": str(info.get("descriptionurl") or "https://commons.wikimedia.org/wiki/" + quote(title.replace(" ", "_"))),
+                "source": "Wikimedia Commons", "license": plain("LicenseShortName", "See source license"),
+                "artist": plain("Artist", "Wikimedia Commons contributor"),
+            })
+            if len(results) >= limit:
+                break
+        logger.info("Commons category %s produced %s usable image thumbnails", category, len(results))
+        return results
+    except (requests.RequestException, ValueError, AttributeError, TypeError) as exc:
+        logger.info("Wikimedia category lookup failed for %s: %s", category, exc)
+        return []
+
+
 def _publish_related_image_suggestions(suggestions: list, callback) -> None:
     """Fetch small reference images in parallel, then publish them without blocking analysis."""
-    if not callback or not isinstance(suggestions, list):
-        logger.info("Related-image lookup skipped: no callback or no suggestion list")
+    if not callback:
+        logger.info("Related-image lookup skipped: no callback")
+        return
+    if not isinstance(suggestions, list) or not suggestions:
+        logger.info("Related-image lookup skipped: no visual suggestions")
+        callback([])
         return
     cleaned = []
     for suggestion in suggestions[:3]:
@@ -80,42 +205,83 @@ def _publish_related_image_suggestions(suggestions: list, callback) -> None:
             continue
         label = " ".join(str(suggestion.get("label", "Possible match")).split())[:70]
         query = " ".join(str(suggestion.get("search_query", "")).split())[:100]
+        category = " ".join(str(suggestion.get("commons_category", "")).split())[:80]
+        queries = suggestion.get("search_queries", [])
+        if not isinstance(queries, list):
+            queries = []
+        queries = [" ".join(str(value).split())[:100] for value in queries if str(value).strip()][:4]
+        if query and query not in queries:
+            queries.insert(0, query)
         if label and query:
             if "possible" not in label.lower():
                 label = f"Possible match: {label}"[:70]
-            cleaned.append((label, query))
+            cleaned.append((label, query, category, queries))
     if not cleaned:
         logger.info("Related-image lookup skipped: model supplied no usable visual suggestions")
+        callback([])
         return
 
-    logger.info("Searching Wikimedia Commons for %s related visual examples", len(cleaned))
+    logger.info("Searching Wikimedia Commons for related visual examples")
 
     def fetch():
-        futures = {
-            _related_image_pool.submit(_commons_image_for_query, query): label
-            for label, query in cleaned
-        }
+        futures = {}
+        for label, query, category, queries in cleaned:
+            if category:
+                futures[_related_image_pool.submit(_commons_images_for_category, category, 5)] = (label, query, True)
+            else:
+                futures[_related_image_pool.submit(_commons_image_for_query, query)] = (label, query, False)
         results = []
+        seen_urls = set()
         try:
-            for future in as_completed(futures, timeout=10):
-                label = futures[future]
+            for future in as_completed(futures, timeout=18):
+                label, query, is_category = futures[future]
                 try:
-                    image = future.result()
+                    found = future.result()
                 except Exception:
                     logger.debug("Related image lookup failed", exc_info=True)
-                    image = None
-                if image:
-                    results.append({"label": label, **image})
+                    found = [] if is_category else None
+                if isinstance(found, dict):
+                    found = [found]
+                for image in found or []:
+                    if image and image.get("image_url") not in seen_urls:
+                        seen_urls.add(image["image_url"])
+                        results.append({"label": f"{label} · {len(results) + 1}", **image})
+                    if len(results) >= 5:
+                        break
+                if len(results) >= 5:
+                    break
+                if is_category and len(results) < 5:
+                    backup_queries = next((entry[3] for entry in cleaned if entry[2]), [query])
+                    backup_futures = {
+                        _related_image_pool.submit(_commons_image_for_query, backup): backup
+                        for backup in backup_queries if backup != query
+                    }
+                    for backup_future in as_completed(backup_futures, timeout=18):
+                        try:
+                            image = backup_future.result()
+                        except Exception:
+                            logger.debug("Supplemental Commons image lookup failed", exc_info=True)
+                            image = None
+                        if image and image.get("image_url") not in seen_urls:
+                            seen_urls.add(image["image_url"])
+                            results.append({"label": f"{label} · {len(results) + 1}", **image})
+                        if len(results) >= 5:
+                            break
+                    break
         except TimeoutError:
             logger.info("Timed out while collecting related visual examples")
         if results:
-            logger.info("Found %s Commons thumbnails; publishing the core gallery", len(results))
+            logger.info("Found %s distinct Commons thumbnails; publishing the core gallery", len(results))
             try:
-                callback(results[:3])
+                callback(results[:5])
             except Exception:
                 logger.exception("Could not publish related visual examples")
         else:
             logger.warning("Wikimedia Commons returned no usable thumbnails for the visual suggestions")
+            try:
+                callback([])
+            except Exception:
+                logger.exception("Could not report empty related visual results")
 
     threading.Thread(target=fetch, name="sage-related-images", daemon=True).start()
 
@@ -140,6 +306,14 @@ def _fallback_related_visual_suggestions(observations: dict) -> list:
             suffix = f" {descriptor}" if descriptor else ""
             variants = (f"dog{suffix} portrait", f"dog{suffix} standing", f"dog{suffix} outdoors")
             label = "Similar-looking dog"
+        if detected_breed:
+            # Breed categories provide multiple actual breed photos and avoid a
+            # broad text search returning unrelated artwork with a similar title.
+            return [{
+                "label": label, "search_query": variants[0], "search_queries": list(variants),
+                "commons_category": _COMMONS_DOG_CATEGORIES.get(detected_breed, detected_breed.title()),
+                "similarity_basis": "Possible visual similarity; breed not verified",
+            }]
         return [
             {"label": label, "search_query": query, "similarity_basis": "Possible visual similarity; breed not verified"}
             for query in variants
@@ -805,11 +979,17 @@ def answer_from_screen(
             return raw
         logger.info("Vision identified task type: %s", observations.get("task_type", "unspecified"))
         suggestions = observations.get("related_visual_suggestions", [])
+        fallback_visuals = _fallback_related_visual_suggestions(observations)
+        # If the vision response names a recognizable dog breed, use the breed
+        # category even when the model's own generic search suggestions exist.
+        breed_category = next((item for item in fallback_visuals if item.get("commons_category")), None)
+        if breed_category:
+            suggestions = [breed_category]
         if not isinstance(suggestions, list) or not any(
             isinstance(item, dict) and item.get("label") and item.get("search_query")
             for item in suggestions
         ):
-            suggestions = _fallback_related_visual_suggestions(observations)
+            suggestions = fallback_visuals
             if suggestions:
                 logger.info("Using fallback related-image queries derived from the visual observations")
         _publish_related_image_suggestions(
