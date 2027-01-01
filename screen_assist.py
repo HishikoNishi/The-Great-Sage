@@ -323,19 +323,33 @@ def _fallback_related_visual_suggestions(observations: dict) -> list:
     visible = observations.get("visible_objects_and_scene", [])
     if isinstance(visible, str):
         visible = [visible]
-    subject = next((" ".join(str(value).split()) for value in visible if str(value).strip()), "")
-    if "image" not in task_type and "photo" not in task_type and not subject:
+    if not isinstance(visible, list):
+        visible = []
+    fact_values = observations.get("observed_facts", [])
+    if isinstance(fact_values, str):
+        fact_values = [fact_values]
+    if not isinstance(fact_values, list):
+        fact_values = []
+    subjects = [*visible, *fact_values]
+    for key in ("main_subject", "subject", "scene_description", "description"):
+        value = observations.get(key)
+        if isinstance(value, str) and value.strip():
+            subjects.append(value)
+    subject = next((" ".join(str(value).split()) for value in subjects if str(value).strip()), "")
+    image_task = any(term in task_type for term in ("image", "photo", "visual", "object", "scene"))
+    if not image_task and not subject:
         return []
     subject = re.sub(r"[^\w -]", " ", subject, flags=re.UNICODE).strip()[:60]
     if not subject:
         return []
     base = subject.split(" ")[:7]
     query_base = " ".join(base)
-    return [
-        {"label": f"Similar: {query_base[:42]}", "search_query": f"{query_base} photo", "similarity_basis": "Related subject"},
-        {"label": f"Similar: {query_base[:42]}", "search_query": f"{query_base} close up", "similarity_basis": "Related subject"},
-        {"label": f"Similar: {query_base[:42]}", "search_query": f"{query_base} outdoors", "similarity_basis": "Related subject"},
-    ]
+    label = f"Similar: {query_base[:42]}"
+    queries = (f"{query_base} photo", f"{query_base} close up", f"{query_base} in nature")
+    return [{
+        "label": label, "search_query": queries[0], "search_queries": list(queries),
+        "similarity_basis": "Related subject from the selected image",
+    }]
 
 
 class ScreenAssistError(RuntimeError):

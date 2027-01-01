@@ -143,6 +143,10 @@
     "path": "C:\\Program Files (x86)\\Microsoft SQL Server Management Studio 20\\Common7\\PROFILER.EXE",
     "category": "unknown"
   },
+  "Parsec": {
+    "path": "C:\\Program Files\\Parsec\\parsecd.exe",
+    "category": "unknown"
+  },
   "Peace": {
     "path": "D:\\EQ APO\\config\\Peace.exe",
     "category": "unknown"
@@ -305,6 +309,10 @@
   },
   "VoiceAccess": {
     "path": "C:\\WINDOWS\\system32\\voiceaccess.exe",
+    "category": "unknown"
+  },
+  "CapCut": {
+    "path": "D:\\CapCut\\CapCut.exe",
     "category": "unknown"
   },
   "Benchmark": {
